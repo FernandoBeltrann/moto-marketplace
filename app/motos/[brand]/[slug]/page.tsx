@@ -6,6 +6,8 @@ import { FinvaCheckout } from "@/components/FinvaCheckout";
 import { PrecioContado } from "@/components/PrecioContado";
 import { MotorcycleReviews } from "@/components/MotorcycleReviews";
 import { MotorcycleGallery } from "@/components/MotorcycleGallery";
+import { CalculaMensualidadLink } from "@/components/CalculaMensualidadLink";
+import { ProductStickyBar } from "@/components/ProductStickyBar";
 import {
   brandPath,
   cashPrice,
@@ -90,6 +92,9 @@ function TrustIcon({ name }: { name: "truck" | "shield" | "bolt" }) {
     </svg>
   );
 }
+
+/** `id` de la sección del package: destino de «Calcula tu mensualidad» (FIN-154). */
+const PACKAGE_ANCHOR = "compra";
 
 export default async function ProductPage({ params }: Props) {
   const { brand, slug } = await params;
@@ -194,10 +199,10 @@ export default async function ProductPage({ params }: Props) {
           ) : null}
 
           {/*
-            Bloque de precio: controlado por `moto.showPrice` (columna
-            `show_price` en Directus, default false). Mientras la columna no
-            exista o no se marque true por producto, esto no renderiza nada —
-            mismo comportamiento visible que antes de este cambio.
+            Precio: con `show_price` (Directus) sale el bloque grande; si no,
+            el resumen compacto de FIN-154, que siempre va bajo el nombre: es el
+            mismo dato de la tarjeta del catálogo y llega en el HTML, sin
+            esperar al package.
           */}
           {moto.showPrice ? (
             <div className="price-block">
@@ -219,9 +224,36 @@ export default async function ProductPage({ params }: Props) {
                 </div>
               </dl>
             </div>
-          ) : null}
+          ) : (
+            <dl className="quick-price">
+              <div>
+                <dt>Precio de contado</dt>
+                <dd>
+                  <PrecioContado moto={moto} />
+                </dd>
+              </div>
+              {moto.monthlyFrom > 0 ? (
+                <div>
+                  <dt>Desde</dt>
+                  <dd className="quick-price__monthly">
+                    {formatMXN(moto.monthlyFrom)}
+                    <span className="price-suffix">/mes</span>
+                  </dd>
+                </div>
+              ) : null}
+            </dl>
+          )}
+
+          {/* En escritorio el package ya está al lado; el botón es para celular. */}
+          <CalculaMensualidadLink
+            targetId={PACKAGE_ANCHOR}
+            motorcycleId={moto.id}
+            location="ficha_resumen"
+            className="btn green full product-cta"
+          />
 
           <FinvaCheckout
+            id={PACKAGE_ANCHOR}
             price={cashPrice(moto)}
             suggestedDownPayment={moto.suggestedDownPayment}
             motorcycle={{
@@ -264,6 +296,18 @@ export default async function ProductPage({ params }: Props) {
       </div>
 
       <MotorcycleReviews reviews={reviews} />
+
+      <ProductStickyBar targetId={PACKAGE_ANCHOR} motorcycleId={moto.id}>
+        {moto.monthlyFrom > 0 ? (
+          <strong className="sticky-buy__monthly">
+            Desde {formatMXN(moto.monthlyFrom)}
+            <span className="price-suffix">/mes</span>
+          </strong>
+        ) : null}
+        <span className="sticky-buy__cash">
+          {formatMXN(cashPrice(moto))} de contado
+        </span>
+      </ProductStickyBar>
     </main>
   );
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { cashPrice } from '@/lib/catalog-format';
 import type { Motorcycle } from '@/types/motorcycle';
@@ -24,21 +24,28 @@ export function CatalogClient({ motos }: { motos: Motorcycle[] }) {
     return () => window.clearTimeout(timer);
   }, [q]);
 
-  const brands = Array.from(new Set(motos.map((m) => m.brand))).sort();
-  const categories = Array.from(new Set(motos.map((m) => m.category))).sort();
+  const brands = useMemo(() => Array.from(new Set(motos.map((m) => m.brand))).sort(), [motos]);
+  const categories = useMemo(() => Array.from(new Set(motos.map((m) => m.category))).sort(), [motos]);
+
+  // FIN-155 (INP 252 ms en celular): el control cambia al instante y la lista
+  // se vuelve a pintar después, en un render que React puede interrumpir.
+  const fq = useDeferredValue(q);
+  const fBrand = useDeferredValue(brand);
+  const fCategory = useDeferredValue(category);
+  const fMaxPrice = useDeferredValue(maxPrice);
 
   const filtered = useMemo(
     () =>
       motos.filter((m) => {
         const text = `${m.brand} ${m.model} ${m.year} ${m.tags.join(' ')}`.toLowerCase();
         return (
-          (!q || text.includes(q.toLowerCase())) &&
-          (!brand || m.brand === brand) &&
-          (!category || m.category === category) &&
-          (!maxPrice || cashPrice(m) <= Number(maxPrice))
+          (!fq || text.includes(fq.toLowerCase())) &&
+          (!fBrand || m.brand === fBrand) &&
+          (!fCategory || m.category === fCategory) &&
+          (!fMaxPrice || cashPrice(m) <= Number(fMaxPrice))
         );
       }),
-    [motos, q, brand, category, maxPrice]
+    [motos, fq, fBrand, fCategory, fMaxPrice]
   );
 
   return (
@@ -46,7 +53,8 @@ export function CatalogClient({ motos }: { motos: Motorcycle[] }) {
       <div className="filters">
         <input
           className="input"
-          placeholder="Buscar modelo, marca o uso"
+          placeholder="Buscar moto"
+          aria-label="Buscar modelo, marca o uso"
           value={q}
           onChange={(e) => setQ(e.target.value)}
         />
@@ -108,7 +116,9 @@ export function CatalogClient({ motos }: { motos: Motorcycle[] }) {
         </select>
       </div>
       <p className="small muted">{filtered.length} motos encontradas</p>
-      <div className="grid">{filtered.map((m) => <MotorcycleCard moto={m} key={m.id} />)}</div>
+      <div className="grid grid--catalog">
+        {filtered.map((m) => <MotorcycleCard moto={m} key={m.id} compactOnMobile />)}
+      </div>
     </>
   );
 }

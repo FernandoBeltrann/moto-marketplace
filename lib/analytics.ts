@@ -33,7 +33,8 @@ export type AnalyticsEvent =
   | 'filter_catalog'
   | 'video_open'
   | 'video_cta_click'
-  | 'home_step_click';
+  | 'home_step_click'
+  | 'click_calcula_mensualidad';
 
 declare global {
   interface Window {

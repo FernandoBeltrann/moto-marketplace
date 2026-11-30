@@ -109,8 +109,8 @@ export const metadata: Metadata = {
 /**
  * Página única del catálogo: el menú ya no tiene "Motos"; /motos redirige aquí
  * (next.config.js), conservando los filtros del buscador del home (?brand=…&budget=…&category=…).
- * Orden: hero → catálogo (lo que busca el tráfico de Ads) → pasos, requisitos y FAQ (lo que
- * necesita Google para entender que esta página responde "moto a crédito").
+ * Orden: título → catálogo (lo que busca el tráfico de Ads) → video, requisitos, pasos y FAQ
+ * (lo que necesita Google para entender que esta página responde "moto a crédito").
  */
 export default async function MotosACreditoPage() {
   const motos = await getMotorcycles();
@@ -134,34 +134,26 @@ export default async function MotosACreditoPage() {
           ).replace(/</g, '\\u003c'),
         }}
       />
-      <section className="hero">
-        <div className="container hero-grid">
-          <div>
+      {/*
+        FIN-154: la primera pantalla del celular es el título y el catálogo. El
+        video y «Qué necesitas» bajaron a «Cómo funciona» (lo que decidió FIN-59
+        para el sitio nuevo); el texto sigue en la página para el SEO de FIN-152.
+      */}
+      <section className="hero hero--catalog">
+        <div className="container">
+          <div className="hero--catalog__copy">
             <span className="eyebrow">Financiamiento gestionado por Finva</span>
             <h1>Tu moto a crédito, en mensualidades.</h1>
             <p>
               Compara motos, calcula una mensualidad estimada y aplica en línea. Finva evalúa tu perfil y te
               asigna la financiera aliada con mayor probabilidad de aprobarte.
             </p>
-            <a className="btn green" href="#inventario">Ver motos disponibles</a>
-          </div>
-          <div className="hero-card">
-            <VideoModalCard
-              thumbnail={<YouTubeThumbnail videoId={VIDEO_ID} />}
-              location="motos_a_credito_hero"
-              videoId={VIDEO_ID}
-              orientation="horizontal"
-              applyMotos={applyMotos}
-            />
-            <div className="notice" style={{ marginTop: 16 }}>
-              <strong>Qué necesitas normalmente:</strong> INE, comprobante de domicilio, comprobante de ingresos y
-              autorización para consultar tu historial crediticio. Cada financiera pide algo distinto.
-            </div>
+            <a className="btn green hero--catalog__cta" href="#inventario">Ver motos disponibles</a>
           </div>
         </div>
       </section>
 
-      <section className="section" id="inventario" style={{ scrollMarginTop: 80 }}>
+      <section className="section section--catalog" id="inventario" style={{ scrollMarginTop: 80 }}>
         <div className="container">
           <div className="section-head">
             <div>
@@ -185,17 +177,32 @@ export default async function MotosACreditoPage() {
               <p>De elegir tu moto a recogerla en la agencia, con un agente Finva contigo por WhatsApp.</p>
             </div>
           </div>
-          <div className="two-col">
-            {STEPS.map((step) => (
-              <article className="card" key={step.id}>
-                <div className="card-body">
-                  <h3 style={{ marginTop: 0 }}>
-                    <Link href={`${ASI_FUNCIONA_PATH}#${step.id}`}>{step.title}</Link>
-                  </h3>
-                  <p className="muted" style={{ marginBottom: 0 }}>{step.text}</p>
-                </div>
-              </article>
-            ))}
+          <div className="two-col como-layout">
+            <div className="hero-card">
+              <VideoModalCard
+                thumbnail={<YouTubeThumbnail videoId={VIDEO_ID} />}
+                location="motos_a_credito_como_funciona"
+                videoId={VIDEO_ID}
+                orientation="horizontal"
+                applyMotos={applyMotos}
+              />
+              <div className="notice" style={{ marginTop: 16 }}>
+                <strong>Qué necesitas normalmente:</strong> INE, comprobante de domicilio, comprobante de ingresos y
+                autorización para consultar tu historial crediticio. Cada financiera pide algo distinto.
+              </div>
+            </div>
+            <div className="steps-stack">
+              {STEPS.map((step) => (
+                <article className="card" key={step.id}>
+                  <div className="card-body">
+                    <h3 style={{ marginTop: 0 }}>
+                      <Link href={`${ASI_FUNCIONA_PATH}#${step.id}`}>{step.title}</Link>
+                    </h3>
+                    <p className="muted" style={{ marginBottom: 0 }}>{step.text}</p>
+                  </div>
+                </article>
+              ))}
+            </div>
           </div>
         </div>
       </section>

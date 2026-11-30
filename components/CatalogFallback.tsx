@@ -14,7 +14,7 @@ export function CatalogFallback({ motos }: { motos: Motorcycle[] }) {
   return (
     <>
       <div className="filters" aria-hidden="true">
-        <input className="input" placeholder="Buscar modelo, marca o uso" disabled />
+        <input className="input" placeholder="Buscar moto" aria-label="Buscar modelo, marca o uso" disabled />
         <select className="select" disabled>
           <option>Todas las marcas</option>
         </select>
@@ -26,9 +26,9 @@ export function CatalogFallback({ motos }: { motos: Motorcycle[] }) {
         </select>
       </div>
       <p className="small muted">{motos.length} motos encontradas</p>
-      <div className="grid">
+      <div className="grid grid--catalog">
         {motos.map((m) => (
-          <MotorcycleCard moto={m} key={m.id} />
+          <MotorcycleCard moto={m} key={m.id} compactOnMobile />
         ))}
       </div>
     </>
