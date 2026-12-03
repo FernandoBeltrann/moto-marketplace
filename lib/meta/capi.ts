@@ -8,6 +8,9 @@
  * - Solo eventos de la lista: `Search` va únicamente por navegador.
  * - Sin datos personales: el sitio no los tiene. Viajan la IP y el navegador
  *   (Meta los pide en todo evento de sitio) y las cookies `_fbp` / `_fbc`.
+ * - Sin robots: los que ejecutan JavaScript (Googlebot, AdsBot, Lighthouse,
+ *   navegadores automatizados) mandan la copia aunque el pixel no salga, y
+ *   inflaban los PageView del servidor (FIN-149).
  * - El token vive solo en el servidor (`META_CAPI_TOKEN`, nunca `NEXT_PUBLIC_`).
  *   Sin `META_DATASET_ID` o sin token no se manda nada.
  *
@@ -53,6 +56,37 @@ const EVENT_ID_RE = /^[A-Za-z0-9_-]{8,64}$/;
 const FBP_RE = /^fb\.\d\.\d{10,13}\.\d+(\.[A-Za-z0-9_-]{1,40})?$/;
 export const FBC_RE = /^fb\.\d\.\d{10,13}\.[A-Za-z0-9_.-]{1,1000}$/;
 const IPV4_RE = /^(\d{1,3}\.){3}\d{1,3}$/;
+/**
+ * Robots por su navegador declarado. Nombres completos, no `bot` suelto: hay
+ * celulares reales con «bot» en el nombre (CUBOT). Los que solo leen el HTML
+ * (vistas previas de WhatsApp o Facebook) ni siquiera llegan aquí, porque la
+ * copia la manda el JavaScript de la página.
+ */
+const ROBOT_UA_RE = new RegExp(
+  [
+    'googlebot', 'adsbot-google', 'mediapartners-google', 'google-inspectiontool', 'googleother',
+    'storebot-google', 'google-read-aloud', 'apis-google', 'feedfetcher-google', 'google page speed',
+    'chrome-lighthouse', 'headlesschrome', 'bingbot', 'bingpreview', 'msnbot', 'adidxbot',
+    'yandexbot', 'baiduspider', 'duckduckbot', 'applebot', 'amazonbot', 'petalbot', 'bytespider',
+    'gptbot', 'chatgpt-user', 'oai-searchbot', 'claudebot', 'claude-user', 'claude-searchbot',
+    'perplexitybot', 'perplexity-user', 'ccbot', 'meta-externalagent', 'meta-externalfetcher',
+    'facebookexternalhit', 'facebookcatalog', 'twitterbot', 'linkedinbot', 'slackbot',
+    'discordbot', 'telegrambot', 'pinterestbot', 'ahrefsbot', 'semrushbot', 'mj12bot', 'dotbot',
+    'dataforseobot', 'screaming frog', 'sitebulb', 'uptimerobot', 'pingdom', 'statuscake',
+    'gtmetrix', 'phantomjs', 'puppeteer', 'playwright', 'selenium', 'cypress', 'prerender',
+    'python-requests', 'python-urllib', 'aiohttp', 'httpx', 'scrapy', 'curl/', 'wget/', 'axios/',
+    'node-fetch', 'undici', 'go-http-client', 'okhttp', 'java/', 'libwww-perl',
+  ]
+    .map((name) => name.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&'))
+    .join('|') + '|^whatsapp/',
+  'i'
+);
+
+/** `true` si el navegador declarado es de un robot o no hay navegador. */
+export function isRobotUserAgent(userAgent: string | null | undefined): boolean {
+  const ua = userAgent?.trim() ?? '';
+  return !ua || ROBOT_UA_RE.test(ua);
+}
 const IPV6_RE = /^[0-9a-fA-F:]{2,45}$/;
 
 export function configFromEnv(env: Record<string, string | undefined> = process.env): MetaCapiConfig {
@@ -218,7 +252,7 @@ export async function sendServerEvent(
   }
 }
 
-/** Route handler completo: valida, arma y reenvía. Responde 204 siempre que el cuerpo sea válido. */
+/** Route handler completo: valida, deja fuera a los robots, arma y reenvía. Responde 204 siempre que el cuerpo sea válido. */
 export async function handleMetaEventRequest(
   request: Request,
   config: MetaCapiConfig = configFromEnv(),
@@ -234,6 +268,11 @@ export async function handleMetaEventRequest(
   }
   const body = parseEventBody(raw, config.allowedHosts);
   if (!body) return new Response(null, { status: 400 });
+  const userAgent = request.headers.get('user-agent');
+  if (isRobotUserAgent(userAgent)) {
+    console.info('[meta-capi] robot omitido', body.event_name, (userAgent ?? '').slice(0, 160));
+    return new Response(null, { status: 204 });
+  }
   await sendServerEvent(buildServerEvent(body, request), config, fetcher);
   return new Response(null, { status: 204 });
 }

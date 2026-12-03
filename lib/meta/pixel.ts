@@ -18,8 +18,17 @@ const EVENT_ID_RE = /^[A-Za-z0-9_-]{8,64}$/;
 
 type Fbq = (...args: unknown[]) => void;
 
+/** Navegadores manejados por un programa (Puppeteer, Playwright, Selenium): no son visitas. */
+function automatedBrowser(): boolean {
+  try {
+    return navigator.webdriver === true;
+  } catch {
+    return false;
+  }
+}
+
 export function metaEnabled(): boolean {
-  return !!PIXEL_ID && typeof window !== 'undefined';
+  return !!PIXEL_ID && typeof window !== 'undefined' && !automatedBrowser();
 }
 
 export function newEventId(): string {
