@@ -3,6 +3,14 @@ import { getMotorcycles, productPath } from '@/lib/catalog';
 import { getBlogPosts, blogPostPath, blogPostDate } from '@/lib/blog';
 import { site } from '@/lib/site';
 
+/**
+ * Sin esto Next genera el sitemap una sola vez en el build y los `lastmod` de las
+ * fichas se quedan congelados hasta el siguiente deploy: si se edita una moto en
+ * Directus, Google no se entera. Regenerarlo cada hora hace que el `updated_at`
+ * real de cada moto (ver abajo) llegue de verdad al sitemap.
+ */
+export const revalidate = 3600;
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = [
     { url: site.url, lastModified: new Date() },
