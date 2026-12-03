@@ -136,6 +136,33 @@ export async function getMotorcycleByPath(urlBrand: string, slug: string): Promi
   return list.find((m) => brandPath(m.brand) === norm && m.slug === slug);
 }
 
+/** `ronin-2025` → `ronin`: el slug sin el año del modelo al final. */
+function slugWithoutYear(slug: string): string {
+  return slug.replace(/-(19|20)\d{2}$/, '');
+}
+
+/**
+ * Cuando el modelo cambia de año, la ficha vieja (p. ej. `/motos/tvs/ronin-2025`)
+ * deja de existir porque solo se publica la nueva (`ronin-2026`). Devuelve la
+ * versión publicada más reciente del mismo modelo y marca, para redirigir ahí en
+ * vez de responder 404 (Google la reportaba en «No encontrada (404)»).
+ * Solo empata slugs idénticos salvo el año; si no hay, `undefined` → 404 normal.
+ */
+export async function getCurrentModelYear(
+  urlBrand: string,
+  slug: string
+): Promise<Motorcycle | undefined> {
+  const base = slugWithoutYear(slug);
+  if (base === slug) return undefined;
+  const list = await getMotorcycles();
+  const norm = decodeURIComponent(urlBrand).toLowerCase();
+  return list
+    .filter(
+      (m) => brandPath(m.brand) === norm && m.slug !== slug && slugWithoutYear(m.slug) === base
+    )
+    .sort((a, b) => b.year - a.year)[0];
+}
+
 export async function getBrands(): Promise<string[]> {
   const list = await getMotorcycles();
   return Array.from(new Set(list.map((m) => m.brand))).sort();
