@@ -404,6 +404,55 @@ p { color: var(--muted); line-height: 1.6; }
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
+/* ── FIN-181: existencias por sucursal y color, bajo el precio ───────────── */
+.stock-box {
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+  font-size: 14px;
+}
+.stock-box__summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  cursor: pointer;
+  list-style: none;
+}
+.stock-box__summary::-webkit-details-marker { display: none; }
+.stock-box__summary::after {
+  content: "Ver sucursales";
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  text-decoration: underline;
+}
+.stock-box[open] .stock-box__summary::after { content: "Ocultar"; }
+.stock-box__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--green);
+  flex-shrink: 0;
+}
+.stock-box__where { font-weight: 800; color: var(--text); }
+.stock-box__colors { color: var(--muted); }
+.stock-box__list {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 10px 0 0;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 8px;
+}
+.stock-box__list li { display: grid; gap: 1px; }
+.stock-box__store { font-weight: 700; color: var(--text); }
+.stock-box__more { color: var(--muted); }
+.stock-box__promo { margin: 10px 0 0; font-weight: 700; color: var(--text); }
+.stock-box__note { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
 /* ── FIN-154: precio y mensualidad bajo el nombre (sin `show_price`) ─────── */
 .quick-price {
   display: grid;

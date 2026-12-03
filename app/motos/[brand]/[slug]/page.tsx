@@ -9,6 +9,7 @@ import { MotorcycleGallery } from "@/components/MotorcycleGallery";
 import { CalculaMensualidadLink } from "@/components/CalculaMensualidadLink";
 import { ProductStickyBar } from "@/components/ProductStickyBar";
 import { SpecList } from "@/components/SpecList";
+import { StockAvailability } from "@/components/StockAvailability";
 import {
   brandPath,
   cashPrice,
@@ -18,6 +19,7 @@ import {
   productPath,
 } from "@/lib/catalog";
 import { getMotorcycleReviews } from "@/lib/motorcycle-reviews";
+import { getStockSummary } from "@/lib/finva/inventory";
 import { buildProductJsonLd, absoluteAssetUrl } from "@/lib/product-jsonld";
 import { site } from "@/lib/site";
 import { orderSpecs, splitSpecs } from "@/lib/spec-order";
@@ -103,7 +105,10 @@ export default async function ProductPage({ params }: Props) {
   const moto = await getMotorcycleByPath(brand, slug);
   if (!moto) notFound();
 
-  const reviews = await getMotorcycleReviews(moto.id);
+  const [reviews, stock] = await Promise.all([
+    getMotorcycleReviews(moto.id),
+    getStockSummary({ brand: moto.brand, finvaMotorcycleId: moto.finvaMotorcycleId }),
+  ]);
   const jsonLd = buildProductJsonLd(moto, { reviews });
 
   // Portada primero y luego `gallery_urls`, sin vacíos ni repetidos.
@@ -249,6 +254,9 @@ export default async function ProductPage({ params }: Props) {
               ) : null}
             </dl>
           )}
+
+          {/* FIN-181: dónde está la moto y en qué colores, si el distribuidor lleva inventario. */}
+          {stock ? <StockAvailability stock={stock} /> : null}
 
           {/* En escritorio el package ya está al lado; el botón es para celular. */}
           <CalculaMensualidadLink

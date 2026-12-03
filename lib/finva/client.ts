@@ -26,7 +26,7 @@ import type {
 
 let warnedAboutScheme = false;
 
-function baseUrl(): string {
+export function baseUrl(): string {
   const raw = process.env.FINVA_API_URL?.trim();
   if (!raw) throw new Error('finva_api_url_missing');
 
@@ -59,7 +59,7 @@ function baseUrl(): string {
   return normalized.replace(/\/+$/, '');
 }
 
-function authHeaders(extra?: HeadersInit): HeadersInit {
+export function authHeaders(extra?: HeadersInit): HeadersInit {
   const token = process.env.FINVA_API_TOKEN?.trim();
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
