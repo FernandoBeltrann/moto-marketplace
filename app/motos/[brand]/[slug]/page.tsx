@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import Link from "next/link";
 import { MotorcycleViewTracker } from "@/components/MotorcycleViewTracker";
 import { FinvaCheckout } from "@/components/FinvaCheckout";
@@ -12,6 +12,7 @@ import {
   brandPath,
   cashPrice,
   formatMXN,
+  getCurrentModelYear,
   getMotorcycleByPath,
   getMotorcycles,
   productPath,
@@ -29,9 +30,22 @@ export async function generateStaticParams() {
   return list.map((m) => ({ brand: brandPath(m.brand), slug: m.slug }));
 }
 
+/**
+ * La moto de la URL. Si no existe pero hay otro año del mismo modelo publicado
+ * (ej. pidieron `ronin-2025` y ya solo está `ronin-2026`), redirige con 308
+ * permanente a la ficha vigente; si tampoco hay, `undefined` (→ 404).
+ */
+async function getMotoOrRedirect(brand: string, slug: string) {
+  const moto = await getMotorcycleByPath(brand, slug);
+  if (moto) return moto;
+  const current = await getCurrentModelYear(brand, slug);
+  if (current) permanentRedirect(productPath(current));
+  return undefined;
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { brand, slug } = await params;
-  const moto = await getMotorcycleByPath(brand, slug);
+  const moto = await getMotoOrRedirect(brand, slug);
   if (!moto) return { title: "Moto no encontrada" };
   return {
     title: `${moto.brand} ${moto.model} ${moto.year} a crédito`,
@@ -98,7 +112,7 @@ const PACKAGE_ANCHOR = "compra";
 
 export default async function ProductPage({ params }: Props) {
   const { brand, slug } = await params;
-  const moto = await getMotorcycleByPath(brand, slug);
+  const moto = await getMotoOrRedirect(brand, slug);
   if (!moto) notFound();
 
   const reviews = await getMotorcycleReviews(moto.id);
