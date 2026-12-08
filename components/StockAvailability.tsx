@@ -2,8 +2,9 @@ import { MAX_STORES_SHOWN, type StockSummary } from "@/lib/finva/inventory";
 
 /**
  * Existencias de la moto en las sucursales del comercio (FIN-181): una línea
- * bajo el precio y, al abrirla, cada sucursal con sus colores. Componente de
- * servidor: llega en el HTML de la ficha, sin esperar al package.
+ * bajo el precio y, al abrirla, cada sucursal con sus colores y, si la hay, la
+ * promoción con tarjeta. Componente de servidor: llega en el HTML de la ficha,
+ * sin esperar al package.
  */
 export function StockAvailability({ stock }: { stock: StockSummary }) {
   const shown = stock.stores.slice(0, MAX_STORES_SHOWN);
@@ -38,15 +39,18 @@ export function StockAvailability({ stock }: { stock: StockSummary }) {
           </li>
         ) : null}
       </ul>
-      {stock.cardMonths > 0 || stock.cardMonthsWithDownPayment > 0 ? (
+      {stock.cardPromo ? (
         <p className="stock-box__promo">
-          {stock.cardMonths > 0
-            ? `Hasta ${stock.cardMonths} meses sin intereses con tarjeta de crédito`
-            : "Meses sin intereses con tarjeta de crédito"}
-          {stock.cardMonthsWithDownPayment > 0
-            ? `${stock.cardMonths > 0 ? "; " : ": "}hasta ${stock.cardMonthsWithDownPayment} dando enganche`
-            : ""}
-          .
+          Promoción con tarjeta de crédito
+          {stock.cardPromo === "varies"
+            ? ""
+            : `: ${stock.cardPromo.installments} mensualidades${
+                stock.cardPromo.downPaymentPct > 0
+                  ? ` dando ${stock.cardPromo.downPaymentPct} % de enganche`
+                  : " sin enganche"
+              }`}
+          . Si cumples las condiciones te devuelven la comisión que cobra el banco por diferir; las ves
+          al pagar con tarjeta.
         </p>
       ) : null}
       <p className="stock-box__note">

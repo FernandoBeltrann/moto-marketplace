@@ -2,9 +2,14 @@
  * Existencias por sucursal y color para la ficha de una moto (FIN-181).
  *
  * El distribuidor carga su inventario en el portal de Finva. Aquí solo se lee
- * dónde hay una moto y en qué colores, y la promoción de tarjeta vigente; nunca
+ * dónde hay una moto y en qué colores, y si tiene promoción con tarjeta; nunca
  * cantidades. Se muestran solo sucursales del comercio (`FINVA_HOLDING`), las
  * mismas donde el package deja comprar.
+ *
+ * Una promoción con tarjeta es «das un enganche, pagas el resto a meses con tu
+ * tarjeta y, si cumples las condiciones, te devuelven la comisión que cobra el
+ * banco por diferir». No son meses sin intereses: aquí solo se anuncia; las
+ * condiciones se leen y se aceptan en el package, al pagar.
  *
  * Apagado por defecto: `FINVA_INVENTORY_ENABLED=true` lo enciende. Cualquier
  * falla devuelve `null` y la ficha se pinta igual que siempre.
@@ -18,14 +23,13 @@ const REVALIDATE_SECONDS = 120;
 /** Más sucursales que estas se resumen como «y N más». */
 export const MAX_STORES_SHOWN = 6;
 
-type AvailabilityColor = { color: string; from_warehouse: boolean };
-type AvailabilityStep = { installments: number; min_down_payment_pct: number };
+type AvailabilityOffer = { installments: number; down_payment_pct: number };
+type AvailabilityColor = { color: string; from_warehouse: boolean; offers?: AvailabilityOffer[] };
 type AvailabilityStore = {
   sucursal_id: number;
   nombre: string;
   accepts_card: boolean;
   colors: AvailabilityColor[];
-  promotion: { steps: AvailabilityStep[] } | null;
 };
 export type Availability = {
   stores: AvailabilityStore[];
@@ -43,10 +47,11 @@ export type StockSummary = {
   stores: StockStore[];
   /** Todos los colores disponibles, sin repetir. */
   colors: string[];
-  /** Meses sin intereses con tarjeta sin dar enganche (0 = no hay). */
-  cardMonths: number;
-  /** El plazo sin intereses más largo, dando enganche (0 = no hay otro mayor). */
-  cardMonthsWithDownPayment: number;
+  /**
+   * La promoción con tarjeta, si alguna sucursal la tiene: su plazo y enganche
+   * cuando todas las ofertas son iguales, o `varies` cuando hay varias distintas.
+   */
+  cardPromo: { installments: number; downPaymentPct: number } | 'varies' | null;
 };
 
 export function isInventoryEnabled(): boolean {
@@ -77,12 +82,10 @@ export function summarizeStock(
       if (c.color && !colors.includes(c.color)) colors.push(c.color);
     }
   }
-  const steps = here.filter((s) => s.accepts_card).flatMap((s) => s.promotion?.steps ?? []);
-  const cardMonths = Math.max(
-    0,
-    ...steps.filter((s) => s.min_down_payment_pct <= 0).map((s) => s.installments)
-  );
-  const longest = Math.max(0, ...steps.map((s) => s.installments));
+  const offers = here
+    .filter((s) => s.accepts_card)
+    .flatMap((s) => s.colors.flatMap((c) => c.offers ?? []));
+  const kinds = new Set(offers.map((o) => `${o.installments}|${o.down_payment_pct}`));
   return {
     stores: here.map((s) => ({
       id: s.sucursal_id,
@@ -91,8 +94,12 @@ export function summarizeStock(
       acceptsCard: s.accepts_card,
     })),
     colors,
-    cardMonths: cardMonths > 1 ? cardMonths : 0,
-    cardMonthsWithDownPayment: longest > cardMonths && longest > 1 ? longest : 0,
+    cardPromo:
+      kinds.size === 0
+        ? null
+        : kinds.size === 1
+          ? { installments: offers[0].installments, downPaymentPct: offers[0].down_payment_pct }
+          : 'varies',
   };
 }
 
