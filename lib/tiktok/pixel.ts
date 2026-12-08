@@ -9,6 +9,10 @@
  * Formato de los parámetros: el del código de ejemplo de TikTok Events
  * Manager (`contents`, `value`, `currency`, `search_string`, `{ event_id }`).
  *
+ * Parte 2: `ViewContent`, `Contact` e `InitiateCheckout` también van a
+ * `/api/tiktok/event`, que los reenvía por Events API con el mismo
+ * `event_id` (lib/tiktok/events-api.ts); TikTok se queda con uno.
+ *
  * Sin `NEXT_PUBLIC_TIKTOK_PIXEL_ID` no hace nada. Sin datos personales.
  * Sin imports de `@/`: la puede copiar tal cual otro sitio (FIN-159).
  */
@@ -99,11 +103,49 @@ export function tiktokPage() {
   withTtq((ttq) => ttq.page());
 }
 
-/** Evento estándar con el mismo `event_id` que Meta. */
+const ENDPOINT = '/api/tiktok/event';
+const TTCLID_RE = /^[A-Za-z0-9._~-]{1,1000}$/;
+
+/** `ttclid` de la URL de esta página, si llegó de un anuncio de TikTok. */
+function ttclidFromUrl(): string | undefined {
+  try {
+    const value = new URLSearchParams(window.location.search).get('ttclid')?.trim() ?? '';
+    return TTCLID_RE.test(value) ? value : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function sendCopy(name: TikTokEventName, eventId: string, params: TikTokParams) {
+  const body = JSON.stringify({
+    event: name,
+    event_id: eventId,
+    page_url: `${window.location.origin}${window.location.pathname}`,
+    properties: Object.keys(params).length ? params : undefined,
+    ttclid: ttclidFromUrl(),
+  });
+  try {
+    if (navigator.sendBeacon?.(ENDPOINT, new Blob([body], { type: 'application/json' }))) return;
+  } catch {
+    /* sigue con fetch */
+  }
+  fetch(ENDPOINT, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body,
+    keepalive: true,
+    credentials: 'same-origin',
+  }).catch(() => {
+    /* la medición nunca rompe la página */
+  });
+}
+
+/** Evento estándar con el mismo `event_id` que Meta, por pixel y por servidor. */
 export function tiktokEvent(name: TikTokEventName, data: TikTokSourceData, eventId: string) {
   if (!tiktokEnabled()) return;
   const params = tiktokParams(data);
   withTtq((ttq) => ttq.track(name, params, { event_id: eventId }));
+  sendCopy(name, eventId, params);
 }
 
 /** Búsqueda o filtro del catálogo (solo navegador, como en Meta). */
