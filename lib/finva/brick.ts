@@ -12,7 +12,8 @@
 import type { ReactNode } from 'react';
 import { track } from '@/lib/analytics';
 import { fireFinanceConversion } from '@/lib/finva/conversion';
-import { metaEvent, motoContent } from '@/lib/meta/pixel';
+import { adEvent } from '@/lib/ads/events';
+import { motoContent } from '@/lib/meta/pixel';
 
 /** Origen donde vive la app de Finva: sirve el SDK y el iframe del checkout. */
 export const SDK_ORIGIN =
@@ -225,9 +226,9 @@ export function buildFinvaCallbacks(
     onEvent: (event) => {
       const product = motoContent({ ...motorcycle, price });
       if (event?.name === 'start_financing') {
-        metaEvent('InitiateCheckout', product, event.eventId);
+        adEvent('InitiateCheckout', product, event.eventId);
       } else if (event?.name === 'click_whatsapp') {
-        metaEvent('Contact', { content_ids: product.content_ids }, event.eventId);
+        adEvent('Contact', { content_ids: product.content_ids }, event.eventId);
       }
     },
   };

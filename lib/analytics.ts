@@ -1,7 +1,7 @@
 /**
  * Analytics centralizado.
  *
- * - `track()` → PostHog, TikTok, gtag (eventos internos). Meta: lib/meta/pixel.ts.
+ * - `track()` → PostHog y gtag (eventos internos). Meta y TikTok: lib/ads/events.ts.
  * - `trackApplication*` → dataLayer, eventos nuevos de conversión para GTM/Ads.
  *
  * Eventos GTM ya configurados (view_motorcycle, calculator_interaction, filter_catalog)
@@ -40,7 +40,6 @@ declare global {
   interface Window {
     dataLayer?: AnalyticsEventPayload[];
     fbq?: (...args: unknown[]) => void;
-    ttq?: { track: (...args: unknown[]) => void };
     gtag?: (...args: unknown[]) => void;
   }
 }
@@ -137,14 +136,13 @@ export function trackHomeStepClick(params: { step: string; position: number }) {
 }
 
 /**
- * PostHog / TikTok / gtag. Meta ya no recibe estos eventos como `trackCustom`
- * (FIN-151): los momentos que importan salen como eventos estándar desde
- * lib/meta/pixel.ts, con copia por servidor.
+ * PostHog / gtag. Meta (FIN-151) y TikTok (FIN-186) no reciben estos eventos
+ * internos: los momentos que importan salen como eventos estándar desde
+ * lib/ads/events.ts.
  */
 export function track(event: AnalyticsEvent, properties: Record<string, unknown> = {}) {
   if (typeof window === 'undefined') return;
   window.dispatchEvent(new CustomEvent('marketplace:event', { detail: { event, properties } }));
-  window.ttq?.track(event, properties);
   window.gtag?.('event', event, properties);
   if (!posthogProjectToken()) return;
   try {

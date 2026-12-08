@@ -6,6 +6,8 @@ import { MobileNavMenu } from '@/components/MobileNavMenu';
 import { GoogleTag } from '@/components/GoogleTag';
 import { GoogleTagManager } from '@/components/GoogleTagManager';
 import { MetaPixel } from '@/components/MetaPixel';
+import { TikTokPixel } from '@/components/TikTokPixel';
+import { AdPixelEvents } from '@/components/AdPixelEvents';
 import { PostHogInit } from '@/components/PostHogInit';
 import { FinvaSdkPreload } from '@/components/FinvaSdkPreload';
 import { NAV_LINKS, NAV_WHATSAPP_HREF } from '@/lib/nav';
@@ -66,6 +68,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <GoogleTagManager />
         <GoogleTag />
         <MetaPixel />
+        <TikTokPixel />
+        <AdPixelEvents />
         <FinvaSdkPreload />
         <nav className="nav">
           <div className="container nav-inner">

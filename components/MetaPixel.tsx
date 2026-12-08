@@ -1,5 +1,4 @@
 import Script from 'next/script';
-import { MetaPixelEvents } from '@/components/MetaPixelEvents';
 
 const PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID?.trim();
 
@@ -8,7 +7,7 @@ const PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID?.trim();
  *
  * FIN-151: el pixel ya no manda `PageView` solo al cambiar la URL
  * (`disablePushState`): sin `eventID` no se puede deduplicar con la copia por
- * servidor. `MetaPixelEvents` lo dispara en cada ruta con su `eventID`.
+ * servidor. `AdPixelEvents` lo dispara en cada ruta con su `eventID`.
  */
 export function MetaPixel() {
   if (!PIXEL_ID) return null;
@@ -26,7 +25,6 @@ fbq('init','${PIXEL_ID}');
   return (
     <>
       <Script id="meta-pixel" strategy="afterInteractive" dangerouslySetInnerHTML={{ __html: bootstrap }} />
-      <MetaPixelEvents />
       <noscript>
         <img
           height={1}

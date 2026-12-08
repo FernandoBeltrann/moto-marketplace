@@ -2,19 +2,20 @@
 
 import { usePathname } from 'next/navigation';
 import { useEffect } from 'react';
-import { isWhatsappHref, metaEvent, motoSlugFromPath } from '@/lib/meta/pixel';
+import { adEvent } from '@/lib/ads/events';
+import { isWhatsappHref, motoSlugFromPath } from '@/lib/meta/pixel';
 
 /**
- * FIN-151: `PageView` con `eventID` en cada cambio de ruta (el pixel ya no lo
- * manda solo: `fbq.disablePushState = true` en el snippet) y `Contact` en
- * cualquier clic a WhatsApp del sitio. Los clics dentro del package llegan
+ * FIN-151 / FIN-186: vista de página en cada cambio de ruta (los snippets de
+ * Meta y TikTok ya no la mandan solos) y `Contact` en cualquier clic a
+ * WhatsApp del sitio, para Meta y TikTok. Los clics dentro del package llegan
  * aparte, por `finva:event` (lib/finva/brick.ts).
  */
-export function MetaPixelEvents() {
+export function AdPixelEvents() {
   const pathname = usePathname();
 
   useEffect(() => {
-    metaEvent('PageView');
+    adEvent('PageView');
   }, [pathname]);
 
   useEffect(() => {
@@ -23,7 +24,7 @@ export function MetaPixelEvents() {
       const link = target?.closest?.('a');
       if (!link || !isWhatsappHref(link.getAttribute('href'))) return;
       const slug = motoSlugFromPath(window.location.pathname);
-      metaEvent('Contact', slug ? { content_ids: [slug] } : {});
+      adEvent('Contact', slug ? { content_ids: [slug] } : {});
     }
     document.addEventListener('click', onClick, { capture: true });
     return () => document.removeEventListener('click', onClick, { capture: true });
