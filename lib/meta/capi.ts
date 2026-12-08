@@ -69,7 +69,7 @@ const ROBOT_UA_RE = new RegExp(
     'chrome-lighthouse', 'headlesschrome', 'bingbot', 'bingpreview', 'msnbot', 'adidxbot',
     'yandexbot', 'baiduspider', 'duckduckbot', 'applebot', 'amazonbot', 'petalbot', 'bytespider',
     'gptbot', 'chatgpt-user', 'oai-searchbot', 'claudebot', 'claude-user', 'claude-searchbot',
-    'perplexitybot', 'perplexity-user', 'ccbot', 'meta-externalagent', 'meta-externalfetcher',
+    'perplexitybot', 'perplexity-user', 'ccbot', 'meta-externalagent', 'meta-externalfetcher', 'meta-externalads',
     'facebookexternalhit', 'facebookcatalog', 'twitterbot', 'linkedinbot', 'slackbot',
     'discordbot', 'telegrambot', 'pinterestbot', 'ahrefsbot', 'semrushbot', 'mj12bot', 'dotbot',
     'dataforseobot', 'screaming frog', 'sitebulb', 'uptimerobot', 'pingdom', 'statuscake',
