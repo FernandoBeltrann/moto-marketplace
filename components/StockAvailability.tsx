@@ -41,16 +41,15 @@ export function StockAvailability({ stock }: { stock: StockSummary }) {
       </ul>
       {stock.cardPromo ? (
         <p className="stock-box__promo">
-          Promoción con tarjeta de crédito
+          Promoción con tarjeta de crédito:{" "}
           {stock.cardPromo === "varies"
-            ? ""
-            : `: ${stock.cardPromo.installments} mensualidades${
+            ? "meses sin intereses. El plazo, el enganche y las condiciones"
+            : `${stock.cardPromo.installments} meses sin intereses${
                 stock.cardPromo.downPaymentPct > 0
                   ? ` dando ${stock.cardPromo.downPaymentPct} % de enganche`
-                  : " sin enganche"
-              }`}
-          . Si cumples las condiciones te devuelven la comisión que cobra el banco por diferir; las ves
-          al pagar con tarjeta.
+                  : ", sin enganche"
+              }. Las condiciones`}{" "}
+          las ves al pagar con tarjeta.
         </p>
       ) : null}
       <p className="stock-box__note">

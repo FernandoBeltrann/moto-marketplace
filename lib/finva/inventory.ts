@@ -6,10 +6,9 @@
  * cantidades. Se muestran solo sucursales del comercio (`FINVA_HOLDING`), las
  * mismas donde el package deja comprar.
  *
- * Una promoción con tarjeta es «das un enganche, pagas el resto a meses con tu
- * tarjeta y, si cumples las condiciones, te devuelven la comisión que cobra el
- * banco por diferir». No son meses sin intereses: aquí solo se anuncia; las
- * condiciones se leen y se aceptan en el package, al pagar.
+ * Una promoción con tarjeta es «das un enganche y pagas el resto a meses sin
+ * intereses con tu tarjeta de crédito». Aquí solo se anuncia; las condiciones
+ * se leen y se aceptan en el package, al pagar.
  *
  * Apagado por defecto: `FINVA_INVENTORY_ENABLED=true` lo enciende. Cualquier
  * falla devuelve `null` y la ficha se pinta igual que siempre.
