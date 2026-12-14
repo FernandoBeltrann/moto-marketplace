@@ -8,6 +8,7 @@ import { MotorcycleReviews } from "@/components/MotorcycleReviews";
 import { MotorcycleGallery } from "@/components/MotorcycleGallery";
 import { CalculaMensualidadLink } from "@/components/CalculaMensualidadLink";
 import { ProductStickyBar } from "@/components/ProductStickyBar";
+import { SpecList } from "@/components/SpecList";
 import {
   brandPath,
   cashPrice,
@@ -19,6 +20,7 @@ import {
 import { getMotorcycleReviews } from "@/lib/motorcycle-reviews";
 import { buildProductJsonLd, absoluteAssetUrl } from "@/lib/product-jsonld";
 import { site } from "@/lib/site";
+import { orderSpecs, splitSpecs } from "@/lib/spec-order";
 
 export const revalidate = 120;
 
@@ -109,7 +111,10 @@ export default async function ProductPage({ params }: Props) {
     .map((u) => (u ?? "").trim())
     .filter((u, i, arr) => u !== "" && arr.indexOf(u) === i);
 
-  const specs = Object.entries(moto.specs);
+  // FIN-194: la ficha en orden fijo (jsonb no respeta el orden) y plegable.
+  const { featured: specsFeatured, extra: specsExtra } = splitSpecs(
+    orderSpecs(moto.specs),
+  );
 
   return (
     <main className="product-hero">
@@ -141,12 +146,17 @@ export default async function ProductPage({ params }: Props) {
 
       <div className="container product-grid">
         <div className="product-media-col">
-          <MotorcycleGallery
-            images={galleryImages}
-            alt={`${moto.brand} ${moto.model} ${moto.year}`}
-          />
+          <div className="product-gallery">
+            <MotorcycleGallery
+              images={galleryImages}
+              alt={`${moto.brand} ${moto.model} ${moto.year}`}
+            />
+          </div>
 
-          <section className="product-section" aria-labelledby="para-quien">
+          <section
+            className="product-section product-section--para-quien"
+            aria-labelledby="para-quien"
+          >
             <h2 id="para-quien" className="product-section__title">
               ¿Para quién es buena?
             </h2>
@@ -160,18 +170,14 @@ export default async function ProductPage({ params }: Props) {
             </ul>
           </section>
 
-          <section className="product-section" aria-labelledby="ficha">
+          <section
+            className="product-section product-section--ficha"
+            aria-labelledby="ficha"
+          >
             <h2 id="ficha" className="product-section__title">
               Ficha rápida
             </h2>
-            <dl className="spec-list">
-              {specs.map(([k, v]) => (
-                <div className="spec-row" key={k}>
-                  <dt>{k}</dt>
-                  <dd>{v}</dd>
-                </div>
-              ))}
-            </dl>
+            <SpecList featured={specsFeatured} extra={specsExtra} />
           </section>
         </div>
         <aside className="sticky-box product-buy">
