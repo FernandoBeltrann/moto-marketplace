@@ -558,6 +558,29 @@ p { color: var(--muted); line-height: 1.6; }
   font-variant-numeric: tabular-nums;
 }
 
+/* FIN-194: ficha plegable. Los datos de más están en el HTML (Google los lee) y
+   solo se ocultan con CSS hasta que se abre «Ver ficha completa». */
+.spec-fold[data-open="false"] .spec-row--extra { display: none; }
+.spec-fold__toggle {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 12px;
+  padding: 10px 2px;
+  border: 0;
+  background: none;
+  color: var(--green-dark);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.spec-fold__toggle:hover { text-decoration: underline; }
+.spec-fold__toggle:focus-visible {
+  outline: 2px solid var(--green-dark);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
 .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 18px 0; }
 .stat { border: 1px solid var(--line); border-radius: 18px; padding: 14px; background: white; }
 .stat strong { display: block; font-size: 20px; letter-spacing: -.02em; }
@@ -1528,7 +1551,25 @@ body .finva-modal-iframe-wrapper {
      (en móvil un sticky de columna llena roba toda la pantalla). */
   .product-grid { grid-template-columns: 1fr; gap: 32px; }
   .sticky-box { position: static; }
-  .product-buy { order: -1; }
+
+  /* FIN-194: en celular la foto va antes del precio y la calculadora. Las dos
+     columnas se aplanan (display: contents) y cada bloque toma su lugar con
+     `order`, sin duplicar la galería en el HTML:
+     nombre → galería → precio → calculadora → ¿Para quién? → ficha. */
+  .product-grid { gap: 0; }
+  .product-media-col,
+  .product-buy { display: contents; }
+  .product-head { order: 1; }
+  .product-gallery { order: 2; margin-bottom: 18px; }
+  .product-gallery .bike-visual { margin-top: 0 !important; }
+  .product-buy > .first-answer,
+  .product-buy > .price-block,
+  .product-buy > .quick-price,
+  .product-buy > .product-cta { order: 3; }
+  .product-buy > .finva-checkout { order: 4; }
+  .product-buy > .trust-row { order: 5; }
+  .product-section--para-quien { order: 6; }
+  .product-section--ficha { order: 7; }
   .product-section { margin-top: 32px; }
   .price-block { padding: 18px; }
 
