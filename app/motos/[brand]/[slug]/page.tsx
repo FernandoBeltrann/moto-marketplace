@@ -39,29 +39,54 @@ import {
 
 export const revalidate = 120;
 
-type Props = { params: Promise<{ brand: string; slug: string }> };
+type SearchParams = Record<string, string | string[] | undefined>;
+type Props = {
+  params: Promise<{ brand: string; slug: string }>;
+  searchParams: Promise<SearchParams>;
+};
 
 export async function generateStaticParams() {
   const list = await getMotorcycles();
   return list.map((m) => ({ brand: brandPath(m.brand), slug: m.slug }));
 }
 
+/** `?utm_source=meta&fbclid=…` tal cual, para no perder la atribución al redirigir. */
+function toQueryString(sp: SearchParams): string {
+  const qs = new URLSearchParams();
+  for (const [k, v] of Object.entries(sp)) {
+    if (Array.isArray(v)) v.forEach((x) => qs.append(k, x));
+    else if (v != null) qs.append(k, v);
+  }
+  const s = qs.toString();
+  return s ? `?${s}` : "";
+}
+
 /**
  * La moto de la URL. Si no existe pero hay otro año del mismo modelo publicado
  * (ej. pidieron `ronin-2025` y ya solo está `ronin-2026`), redirige con 308
  * permanente a la ficha vigente; si tampoco hay, `undefined` (→ 404).
+ * La redirección conserva los parámetros (utm, gclid, fbclid): un anuncio que
+ * apunte a la ficha vieja no pierde su atribución. `searchParams` solo se lee
+ * al redirigir, así que las fichas publicadas siguen siendo estáticas (ISR).
  */
-async function getMotoOrRedirect(brand: string, slug: string) {
+async function getMotoOrRedirect(
+  brand: string,
+  slug: string,
+  searchParams?: Promise<SearchParams>,
+) {
   const moto = await getMotorcycleByPath(brand, slug);
   if (moto) return moto;
   const current = await getCurrentModelYear(brand, slug);
-  if (current) permanentRedirect(productPath(current));
+  if (current) {
+    const qs = searchParams ? toQueryString(await searchParams) : "";
+    permanentRedirect(`${productPath(current)}${qs}`);
+  }
   return undefined;
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { brand, slug } = await params;
-  const moto = await getMotoOrRedirect(brand, slug);
+  const moto = await getMotoOrRedirect(brand, slug, searchParams);
   if (!moto) return { title: "Moto no encontrada" };
   // Si el mismo modelo también está publicado con un año más nuevo, la ficha
   // vieja apunta su canonical a la nueva para que no compitan entre sí.
@@ -132,9 +157,9 @@ function TrustIcon({ name }: { name: "truck" | "shield" | "bolt" }) {
 /** `id` de la sección del package: destino de «Calcula tu mensualidad» (FIN-154). */
 const PACKAGE_ANCHOR = "compra";
 
-export default async function ProductPage({ params }: Props) {
+export default async function ProductPage({ params, searchParams }: Props) {
   const { brand, slug } = await params;
-  const moto = await getMotoOrRedirect(brand, slug);
+  const moto = await getMotoOrRedirect(brand, slug, searchParams);
   if (!moto) notFound();
 
   const [reviews, stock] = await Promise.all([
