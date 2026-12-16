@@ -10,6 +10,8 @@ import { CalculaMensualidadLink } from "@/components/CalculaMensualidadLink";
 import { ProductStickyBar } from "@/components/ProductStickyBar";
 import { SpecList } from "@/components/SpecList";
 import { StockAvailability } from "@/components/StockAvailability";
+import { FaqAccordion } from "@/components/FaqAccordion";
+import { RelatedMotos } from "@/components/RelatedMotos";
 import {
   brandPath,
   cashPrice,
@@ -17,6 +19,7 @@ import {
   getCurrentModelYear,
   getMotorcycleByPath,
   getMotorcycles,
+  newerModelYear,
   productPath,
 } from "@/lib/catalog";
 import { getMotorcycleReviews } from "@/lib/motorcycle-reviews";
@@ -24,6 +27,15 @@ import { getStockSummary } from "@/lib/finva/inventory";
 import { buildProductJsonLd, absoluteAssetUrl } from "@/lib/product-jsonld";
 import { site } from "@/lib/site";
 import { orderSpecs, splitSpecs } from "@/lib/spec-order";
+import {
+  buildMotoPageJsonLd,
+  jsonLdString,
+  motoFaqs,
+  motoName,
+  motoSeoDescription,
+  motoSeoTitle,
+  relatedMotos,
+} from "@/lib/seo-moto";
 
 export const revalidate = 120;
 
@@ -51,13 +63,19 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { brand, slug } = await params;
   const moto = await getMotoOrRedirect(brand, slug);
   if (!moto) return { title: "Moto no encontrada" };
+  // Si el mismo modelo también está publicado con un año más nuevo, la ficha
+  // vieja apunta su canonical a la nueva para que no compitan entre sí.
+  const newer = newerModelYear(moto, await getMotorcycles());
+  const canonical = `${site.url}${productPath(newer ?? moto)}`;
+  const title = motoSeoTitle(moto);
+  const description = motoSeoDescription(moto);
   return {
-    title: `${moto.brand} ${moto.model} ${moto.year} a crédito`,
-    description: `Consulta precio, mensualidad estimada y opciones de compra para ${moto.brand} ${moto.model} ${moto.year}. Financiamiento gestionado por Finva.`,
-    alternates: { canonical: `${site.url}${productPath(moto)}` },
+    title,
+    description,
+    alternates: { canonical },
     openGraph: {
-      title: `${moto.brand} ${moto.model} ${moto.year}`,
-      description: moto.shortDescription,
+      title,
+      description,
       type: "website",
       url: `${site.url}${productPath(moto)}`,
       images: moto.imageUrl
@@ -66,8 +84,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     },
     twitter: {
       card: "summary_large_image",
-      title: `${moto.brand} ${moto.model} ${moto.year}`,
-      description: moto.shortDescription,
+      title,
+      description,
       images: moto.imageUrl ? [absoluteAssetUrl(moto.imageUrl)] : undefined,
     },
   };
@@ -124,6 +142,11 @@ export default async function ProductPage({ params }: Props) {
     getStockSummary({ brand: moto.brand, finvaMotorcycleId: moto.finvaMotorcycleId }),
   ]);
   const jsonLd = buildProductJsonLd(moto, { reviews });
+  // SEO: preguntas con los datos de esta moto, migas y motos relacionadas
+  // (enlaces internos para que Google llegue a las fichas nuevas).
+  const faqs = motoFaqs(moto);
+  const pageJsonLd = buildMotoPageJsonLd(moto, faqs);
+  const related = relatedMotos(moto, await getMotorcycles(), 4);
 
   // Portada primero y luego `gallery_urls`, sin vacíos ni repetidos.
   const galleryImages = [moto.imageUrl, ...(moto.galleryUrls ?? [])]
@@ -142,18 +165,19 @@ export default async function ProductPage({ params }: Props) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: jsonLdString(pageJsonLd) }}
+      />
 
       <div className="container">
         <nav className="breadcrumb" aria-label="Ruta de navegación">
-          <Link href="/motos-a-credito">Catálogo</Link>
+          <Link href="/motos-a-credito">Motos a crédito</Link>
           <span className="breadcrumb__sep" aria-hidden>
             /
           </span>
-          <Link
-            href={`/motos-a-credito?brand=${encodeURIComponent(moto.brand)}`}
-          >
-            {moto.brand}
-          </Link>
+          {/* La marca enlaza a su página (/motos/[marca]), ya no al catálogo con ?brand=. */}
+          <Link href={`/motos/${brandPath(moto.brand)}`}>{moto.brand}</Link>
           <span className="breadcrumb__sep" aria-hidden>
             /
           </span>
@@ -198,6 +222,16 @@ export default async function ProductPage({ params }: Props) {
             </h2>
             <SpecList featured={specsFeatured} extra={specsExtra} />
           </section>
+
+          <section
+            className="product-section product-section--faq"
+            aria-labelledby="preguntas"
+          >
+            <h2 id="preguntas" className="product-section__title">
+              Preguntas sobre la {motoName(moto)}
+            </h2>
+            <FaqAccordion items={faqs} />
+          </section>
         </div>
         <aside className="sticky-box product-buy">
           <header className="product-head">
@@ -212,8 +246,9 @@ export default async function ProductPage({ params }: Props) {
               </span>
               <span>{moto.category}</span>
             </p>
+            {/* La marca va en el H1: es parte de cómo se busca la moto («ktm duke 250»). */}
             <h1 className="product-head__title">
-              {moto.model}{" "}
+              {moto.brand} {moto.model}{" "}
               <span className="product-head__year">{moto.year}</span>
             </h1>
           </header>
@@ -324,6 +359,8 @@ export default async function ProductPage({ params }: Props) {
       </div>
 
       <MotorcycleReviews reviews={reviews} />
+
+      <RelatedMotos motos={related} brand={moto.brand} />
 
       <ProductStickyBar targetId={PACKAGE_ANCHOR} motorcycleId={moto.id}>
         {moto.monthlyFrom > 0 ? (

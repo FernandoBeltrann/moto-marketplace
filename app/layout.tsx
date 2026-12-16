@@ -10,6 +10,7 @@ import { TikTokPixel } from '@/components/TikTokPixel';
 import { AdPixelEvents } from '@/components/AdPixelEvents';
 import { PostHogInit } from '@/components/PostHogInit';
 import { FinvaSdkPreload } from '@/components/FinvaSdkPreload';
+import { BrandLinks } from '@/components/BrandLinks';
 import { NAV_LINKS, NAV_WHATSAPP_HREF } from '@/lib/nav';
 import { site } from '@/lib/site';
 import { buildOrganizationJsonLd, buildWebsiteJsonLd } from '@/lib/organization-jsonld';
@@ -27,7 +28,9 @@ export const metadata: Metadata = {
     title: site.name,
     description: site.description,
     type: 'website',
-    url: site.url,
+    // Sin `url` aquí: las páginas que no definían su propio openGraph (Así funciona,
+    // Blog, Envío y garantía) heredaban og:url = home y Facebook/WhatsApp compartían
+    // el home en vez de la página.
     // Imagen por defecto cuando una página no define la suya (ej. home, motos-a-credito,
     // envio-garantia) — antes no había ninguna, así que WhatsApp/Facebook mostraban la
     // tarjeta sin imagen. Product y BlogPosting siguen usando su propia foto real.
@@ -110,6 +113,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 <Link href="/aviso-de-privacidad">Aviso de privacidad</Link>
               </p>
             </div>
+          </div>
+          {/* Enlaces a las páginas de marca desde todo el sitio (SEO: rastreo e indexación). */}
+          <div className="container">
+            <BrandLinks variant="footer" />
           </div>
         </footer>
         {/*

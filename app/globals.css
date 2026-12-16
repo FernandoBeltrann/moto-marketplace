@@ -1619,6 +1619,8 @@ body .finva-modal-iframe-wrapper {
   .product-buy > .trust-row { order: 5; }
   .product-section--para-quien { order: 6; }
   .product-section--ficha { order: 7; }
+  /* Preguntas al final: sin `order` saldrían arriba del nombre y el precio. */
+  .product-section--faq { order: 8; }
   .product-section { margin-top: 32px; }
   .price-block { padding: 18px; }
 
@@ -2166,4 +2168,58 @@ ol.kpi-strip { list-style: none; padding: 0; margin-bottom: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .moto-gallery__arrow, .moto-gallery__dot { transition: none; }
+}
+
+/* ── SEO: enlaces por marca, motos relacionadas y tabla de precios ─────────── */
+.brand-links { list-style: none; display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; }
+.brand-links__item {
+  display: inline-block;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 9px 15px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+.brand-links__item:hover { border-color: var(--green); color: var(--green-dark); }
+.brand-links__item:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+.brand-links__heading { margin: 36px 0 12px; font-size: 18px; letter-spacing: -.02em; }
+
+.footer-brands { margin-top: 28px; padding-top: 20px; border-top: 1px solid rgba(255, 255, 255, .12); }
+.footer-brands__title { margin: 0 0 10px; font-size: 13px; font-weight: 800; color: #fff; }
+.footer-brands ul { list-style: none; display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0; padding: 0; }
+.footer-brands a { color: #b8c5b8; font-size: 13px; }
+.footer-brands a:hover { color: #fff; }
+
+.related-grid { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; }
+.mini-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  height: 100%;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 12px 14px 16px;
+}
+.mini-card:hover { border-color: var(--green); }
+.mini-card:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+.mini-card__media { position: relative; display: block; height: 140px; margin-bottom: 8px; }
+.mini-card__meta { font-size: 12px; color: var(--muted); }
+.mini-card__name { font-size: 16px; letter-spacing: -.02em; }
+.mini-card__price { font-size: 13px; color: var(--green-dark); font-weight: 700; }
+
+.price-table-wrap { overflow-x: auto; margin-top: 16px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); }
+.price-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.price-table th, .price-table td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.price-table thead th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.price-table tbody tr:last-child th, .price-table tbody tr:last-child td { border-bottom: 0; }
+.price-table tbody th a { color: var(--green-dark); font-weight: 700; }
+
+@media (max-width: 860px) {
+  .related-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 420px) {
+  .mini-card__media { height: 110px; }
 }

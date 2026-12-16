@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next';
-import { getMotorcycles, productPath } from '@/lib/catalog';
+import { brandPath, getMotorcycles, newerModelYear, productPath } from '@/lib/catalog';
 import { getBlogPosts, blogPostPath, blogPostDate } from '@/lib/blog';
+import type { Motorcycle } from '@/types/motorcycle';
 import { site } from '@/lib/site';
 
 /**
@@ -11,27 +12,59 @@ import { site } from '@/lib/site';
  */
 export const revalidate = 3600;
 
+/**
+ * Páginas fijas, sin `lastmod`: con el sitemap regenerándose cada hora,
+ * `new Date()` decía «cambió hace una hora» todo el tiempo y Google aprende a
+ * ignorar un lastmod que nunca es real.
+ */
+const STATIC_PATHS = [
+  '/',
+  '/motos-a-credito',
+  '/asi-funciona-comprar-tu-moto-a-credito-con-motoclick',
+  '/blog',
+  '/envio-garantia',
+  '/aviso-de-privacidad',
+];
+
+function lastEdit(motos: Motorcycle[]): Date | undefined {
+  const times = motos
+    .map((m) => (m.updatedAt ? new Date(m.updatedAt).getTime() : NaN))
+    .filter((t) => Number.isFinite(t));
+  return times.length ? new Date(Math.max(...times)) : undefined;
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const base = [
-    { url: site.url, lastModified: new Date() },
-    { url: `${site.url}/motos-a-credito`, lastModified: new Date() },
-    { url: `${site.url}/envio-garantia`, lastModified: new Date() },
-    { url: `${site.url}/aviso-de-privacidad`, lastModified: new Date() },
-    { url: `${site.url}/asi-funciona-comprar-tu-moto-a-credito-con-motoclick`, lastModified: new Date() },
-    { url: `${site.url}/blog`, lastModified: new Date() },
-  ];
+  const root = site.url.replace(/\/$/, '');
+  const base = STATIC_PATHS.map((p) => ({ url: p === '/' ? `${root}/` : `${root}${p}` }));
+
   const list = await getMotorcycles();
-  const products = list.map((m) => ({
-    url: `${site.url}${productPath(m)}`,
+  // Las versiones viejas de un modelo publicado también en un año más nuevo
+  // tienen canonical a la nueva: no van en el sitemap.
+  const current = list.filter((m) => !newerModelYear(m, list));
+
+  const byBrand = new Map<string, Motorcycle[]>();
+  for (const m of current) {
+    const key = brandPath(m.brand);
+    byBrand.set(key, [...(byBrand.get(key) ?? []), m]);
+  }
+  const brands = [...byBrand.entries()].map(([key, motos]) => ({
+    url: `${root}/motos/${key}`,
+    lastModified: lastEdit(motos),
+  }));
+
+  const products = current.map((m) => ({
+    url: `${root}${productPath(m)}`,
     // Usa la fecha real de edición (`updated_at`, mantenida por el trigger de
     // sync de Directus) en vez de la hora del build — así Google ve cuándo
     // hay contenido realmente fresco.
-    lastModified: m.updatedAt ? new Date(m.updatedAt) : new Date(),
+    lastModified: m.updatedAt ? new Date(m.updatedAt) : undefined,
   }));
+
   const posts = await getBlogPosts();
   const blogEntries = posts.map((p) => ({
-    url: `${site.url}${blogPostPath(p)}`,
+    url: `${root}${blogPostPath(p)}`,
     lastModified: new Date(blogPostDate(p)),
   }));
-  return [...base, ...products, ...blogEntries];
+
+  return [...base, ...brands, ...products, ...blogEntries];
 }

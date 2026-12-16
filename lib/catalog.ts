@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { motorcycleSeed } from '@/data/motorcycle-seed';
 import { createServiceSupabase } from '@/lib/supabase/server';
 import { brandPath } from '@/lib/catalog-format';
@@ -104,7 +105,12 @@ export function mapMotorcycleRow(row: Record<string, unknown>): Motorcycle {
   };
 }
 
-export async function getMotorcycles(): Promise<Motorcycle[]> {
+/**
+ * Catálogo publicado. Con `cache` (React), una misma petición lo lee de Supabase
+ * una sola vez aunque lo pidan generateMetadata, la página, el footer y la
+ * redirección por año.
+ */
+export const getMotorcycles = cache(async function getMotorcycles(): Promise<Motorcycle[]> {
   if (!supabaseConfigured()) {
     if (process.env.SKIP_DB_CATALOG === '1') {
       console.warn('[catalog] SKIP_DB_CATALOG=1: usando semilla local (sin Supabase).');
@@ -128,7 +134,7 @@ export async function getMotorcycles(): Promise<Motorcycle[]> {
     .order('priority_score', { ascending: false });
   if (error) throw error;
   return (data ?? []).map((row) => mapMotorcycleRow(row as Record<string, unknown>));
-}
+});
 
 export async function getMotorcycleByPath(urlBrand: string, slug: string): Promise<Motorcycle | undefined> {
   const list = await getMotorcycles();
@@ -137,7 +143,7 @@ export async function getMotorcycleByPath(urlBrand: string, slug: string): Promi
 }
 
 /** `ronin-2025` → `ronin`: el slug sin el año del modelo al final. */
-function slugWithoutYear(slug: string): string {
+export function slugWithoutYear(slug: string): string {
   return slug.replace(/-(19|20)\d{2}$/, '');
 }
 
@@ -163,9 +169,51 @@ export async function getCurrentModelYear(
     .sort((a, b) => b.year - a.year)[0];
 }
 
+/**
+ * Si la misma moto también está publicada con un año más nuevo (mismo slug salvo
+ * el año, p. ej. `boxer-bm-150-2026` y `boxer-bm-150-2027`), devuelve la más nueva.
+ * Las dos fichas son casi iguales y compiten en Google: la vieja pone su canonical
+ * en la nueva y sale del sitemap, de las páginas de marca y de las relacionadas.
+ * Cuando la vieja se despublica, `getCurrentModelYear` la redirige a la nueva.
+ */
+export function newerModelYear(moto: Motorcycle, list: Motorcycle[]): Motorcycle | undefined {
+  const base = slugWithoutYear(moto.slug);
+  if (base === moto.slug) return undefined;
+  const brand = brandPath(moto.brand);
+  return list
+    .filter(
+      (m) =>
+        brandPath(m.brand) === brand &&
+        m.slug !== moto.slug &&
+        slugWithoutYear(m.slug) === base &&
+        m.year > moto.year
+    )
+    .sort((a, b) => b.year - a.year)[0];
+}
+
+/** Motos publicadas de una marca (por su segmento de URL, ej. `cfmoto`), sin las versiones viejas duplicadas. */
+export async function getMotorcyclesByBrand(urlBrand: string): Promise<Motorcycle[]> {
+  const list = await getMotorcycles();
+  const norm = decodeURIComponent(urlBrand).toLowerCase();
+  return list.filter((m) => brandPath(m.brand) === norm && !newerModelYear(m, list));
+}
+
 export async function getBrands(): Promise<string[]> {
   const list = await getMotorcycles();
   return Array.from(new Set(list.map((m) => m.brand))).sort();
+}
+
+let brandsMemo: { at: number; brands: string[] } | null = null;
+
+/**
+ * Marcas para enlaces de todo el sitio (footer). Se guardan 5 minutos en memoria
+ * para no consultar Supabase en cada página dinámica (checkout, solicitudes).
+ */
+export async function getBrandsCached(ttlMs = 5 * 60_000): Promise<string[]> {
+  if (brandsMemo && Date.now() - brandsMemo.at < ttlMs) return brandsMemo.brands;
+  const brands = await getBrands();
+  brandsMemo = { at: Date.now(), brands };
+  return brands;
 }
 
 export async function getCategories(): Promise<string[]> {
