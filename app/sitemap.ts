@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next';
-import { brandPath, getMotorcycles, newerModelYear, productPath } from '@/lib/catalog';
+import { brandPath, getMotorcycles, modelPath } from '@/lib/catalog';
 import { getBlogPosts, blogPostPath, blogPostDate } from '@/lib/blog';
 import type { Motorcycle } from '@/types/motorcycle';
 import { site } from '@/lib/site';
@@ -39,26 +39,27 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = STATIC_PATHS.map((p) => ({ url: p === '/' ? `${root}/` : `${root}${p}` }));
 
   const list = await getMotorcycles();
-  // Las versiones viejas de un modelo publicado también en un año más nuevo
-  // tienen canonical a la nueva: no van en el sitemap.
-  const current = list.filter((m) => !newerModelYear(m, list));
 
   const byBrand = new Map<string, Motorcycle[]>();
-  for (const m of current) {
-    const key = brandPath(m.brand);
-    byBrand.set(key, [...(byBrand.get(key) ?? []), m]);
+  // Una URL por modelo (sin año); sus años publicados se agrupan para el lastmod.
+  const byModel = new Map<string, Motorcycle[]>();
+  for (const m of list) {
+    const brand = brandPath(m.brand);
+    byBrand.set(brand, [...(byBrand.get(brand) ?? []), m]);
+    const model = modelPath(m);
+    byModel.set(model, [...(byModel.get(model) ?? []), m]);
   }
   const brands = [...byBrand.entries()].map(([key, motos]) => ({
     url: `${root}/motos/${key}`,
     lastModified: lastEdit(motos),
   }));
 
-  const products = current.map((m) => ({
-    url: `${root}${productPath(m)}`,
-    // Usa la fecha real de edición (`updated_at`, mantenida por el trigger de
-    // sync de Directus) en vez de la hora del build — así Google ve cuándo
-    // hay contenido realmente fresco.
-    lastModified: m.updatedAt ? new Date(m.updatedAt) : undefined,
+  // Las URLs con año no van: los años viejos apuntan su canonical a la del modelo.
+  const products = [...byModel.entries()].map(([path, motos]) => ({
+    url: `${root}${path}`,
+    // Fecha real de edición (`updated_at`, mantenida por el trigger de sync de
+    // Directus) del año editado más recientemente, no la hora del build.
+    lastModified: lastEdit(motos),
   }));
 
   const posts = await getBlogPosts();

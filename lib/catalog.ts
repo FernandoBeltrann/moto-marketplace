@@ -1,7 +1,7 @@
 import { cache } from 'react';
 import { motorcycleSeed } from '@/data/motorcycle-seed';
 import { createServiceSupabase } from '@/lib/supabase/server';
-import { brandPath } from '@/lib/catalog-format';
+import { brandPath, modelPath, slugWithoutYear } from '@/lib/catalog-format';
 import type { Motorcycle } from '@/types/motorcycle';
 
 export type { Motorcycle } from '@/types/motorcycle';
@@ -9,6 +9,9 @@ export {
   formatMXN,
   brandPath,
   productPath,
+  modelPath,
+  motoHref,
+  slugWithoutYear,
   cashPrice,
   cardChargedPrice,
   listPriceIfPromo,
@@ -105,22 +108,27 @@ export function mapMotorcycleRow(row: Record<string, unknown>): Motorcycle {
   };
 }
 
+/** Marca `isLatestYear: false` en las motos que tienen un año más nuevo publicado del mismo modelo. */
+function markLatestYears(list: Motorcycle[]): Motorcycle[] {
+  return list.map((m) => ({ ...m, isLatestYear: !newerModelYear(m, list) }));
+}
+
 /**
  * Catálogo publicado. Con `cache` (React), una misma petición lo lee de Supabase
  * una sola vez aunque lo pidan generateMetadata, la página, el footer y la
- * redirección por año.
+ * resolución de la URL del modelo.
  */
 export const getMotorcycles = cache(async function getMotorcycles(): Promise<Motorcycle[]> {
   if (!supabaseConfigured()) {
     if (process.env.SKIP_DB_CATALOG === '1') {
       console.warn('[catalog] SKIP_DB_CATALOG=1: usando semilla local (sin Supabase).');
-      return seedCatalogSorted();
+      return markLatestYears(seedCatalogSorted());
     }
     if (process.env.NODE_ENV !== 'production') {
       console.warn(
         '[catalog] Sin NEXT_PUBLIC_SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY: usando semilla local en desarrollo.'
       );
-      return seedCatalogSorted();
+      return markLatestYears(seedCatalogSorted());
     }
     throw new Error(
       'Faltan NEXT_PUBLIC_SUPABASE_URL o SUPABASE_SERVICE_ROLE_KEY para leer el catálogo desde Supabase.'
@@ -133,7 +141,7 @@ export const getMotorcycles = cache(async function getMotorcycles(): Promise<Mot
     .eq('published', true)
     .order('priority_score', { ascending: false });
   if (error) throw error;
-  return (data ?? []).map((row) => mapMotorcycleRow(row as Record<string, unknown>));
+  return markLatestYears((data ?? []).map((row) => mapMotorcycleRow(row as Record<string, unknown>)));
 });
 
 export async function getMotorcycleByPath(urlBrand: string, slug: string): Promise<Motorcycle | undefined> {
@@ -142,39 +150,71 @@ export async function getMotorcycleByPath(urlBrand: string, slug: string): Promi
   return list.find((m) => brandPath(m.brand) === norm && m.slug === slug);
 }
 
-/** `ronin-2025` → `ronin`: el slug sin el año del modelo al final. */
-export function slugWithoutYear(slug: string): string {
-  return slug.replace(/-(19|20)\d{2}$/, '');
+function safeDecode(s: string): string {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return s;
+  }
 }
 
+export type ModelPage = {
+  /** La moto (año) que se muestra. */
+  moto: Motorcycle;
+  /** Todos los años publicados del modelo, del más nuevo al más viejo (para el selector de año). */
+  group: Motorcycle[];
+};
+
 /**
- * Cuando el modelo cambia de año, la ficha vieja (p. ej. `/motos/tvs/ronin-2025`)
- * deja de existir porque solo se publica la nueva (`ronin-2026`). Devuelve la
- * versión publicada más reciente del mismo modelo y marca, para redirigir ahí en
- * vez de responder 404 (Google la reportaba en «No encontrada (404)»).
- * Solo empata slugs idénticos salvo el año; si no hay, `undefined` → 404 normal.
+ * Resuelve /motos/[marca]/[slug] con una URL por modelo, sin año (como Galgo):
+ *
+ * - `/motos/bajaj/boxer-bm-150` → la página del modelo con su año publicado más nuevo.
+ * - `/motos/bajaj/boxer-bm-150-2026` (año publicado, pero hay uno más nuevo) → la
+ *   página de ese año, con canonical a la del modelo (sirve al selector de año y a
+ *   los anuncios que apuntan a ese año).
+ * - URL con año del año más nuevo, o de un año que ya no está publicado →
+ *   `redirectTo` la del modelo (308). Antes (FIN-189) cada año nuevo cambiaba la
+ *   URL y lo que Google ya había posicionado se perdía.
+ * - Nada publicado del modelo → `{}` (404).
  */
-export async function getCurrentModelYear(
+export async function resolveModelPage(
   urlBrand: string,
   slug: string
-): Promise<Motorcycle | undefined> {
-  const base = slugWithoutYear(slug);
-  if (base === slug) return undefined;
+): Promise<{ page?: ModelPage; redirectTo?: string }> {
   const list = await getMotorcycles();
-  const norm = decodeURIComponent(urlBrand).toLowerCase();
-  return list
-    .filter(
-      (m) => brandPath(m.brand) === norm && m.slug !== slug && slugWithoutYear(m.slug) === base
-    )
-    .sort((a, b) => b.year - a.year)[0];
+  const brand = safeDecode(urlBrand).toLowerCase();
+  const wanted = safeDecode(slug).toLowerCase();
+  const sameBrand = list.filter((m) => brandPath(m.brand) === brand);
+  const groupOf = (base: string) =>
+    sameBrand
+      .filter((m) => slugWithoutYear(m.slug) === base)
+      .sort((a, b) => b.year - a.year);
+
+  const exact = sameBrand.find((m) => m.slug === wanted);
+  if (exact) {
+    const base = slugWithoutYear(exact.slug);
+    const group = groupOf(base);
+    if (base === exact.slug) return { page: { moto: exact, group } };
+    if (group[0]?.id === exact.id) return { redirectTo: modelPath(exact) };
+    return { page: { moto: exact, group } };
+  }
+
+  const group = groupOf(wanted);
+  if (group.length > 0) return { page: { moto: group[0], group } };
+
+  const base = slugWithoutYear(wanted);
+  if (base !== wanted) {
+    const current = groupOf(base)[0];
+    if (current) return { redirectTo: modelPath(current) };
+  }
+  return {};
 }
 
 /**
  * Si la misma moto también está publicada con un año más nuevo (mismo slug salvo
  * el año, p. ej. `boxer-bm-150-2026` y `boxer-bm-150-2027`), devuelve la más nueva.
- * Las dos fichas son casi iguales y compiten en Google: la vieja pone su canonical
- * en la nueva y sale del sitemap, de las páginas de marca y de las relacionadas.
- * Cuando la vieja se despublica, `getCurrentModelYear` la redirige a la nueva.
+ * La versión vieja sale del sitemap, de las páginas de marca y de las
+ * relacionadas; su URL con año queda como opción del selector de año.
  */
 export function newerModelYear(moto: Motorcycle, list: Motorcycle[]): Motorcycle | undefined {
   const base = slugWithoutYear(moto.slug);
@@ -194,8 +234,8 @@ export function newerModelYear(moto: Motorcycle, list: Motorcycle[]): Motorcycle
 /** Motos publicadas de una marca (por su segmento de URL, ej. `cfmoto`), sin las versiones viejas duplicadas. */
 export async function getMotorcyclesByBrand(urlBrand: string): Promise<Motorcycle[]> {
   const list = await getMotorcycles();
-  const norm = decodeURIComponent(urlBrand).toLowerCase();
-  return list.filter((m) => brandPath(m.brand) === norm && !newerModelYear(m, list));
+  const norm = safeDecode(urlBrand).toLowerCase();
+  return list.filter((m) => brandPath(m.brand) === norm && m.isLatestYear !== false);
 }
 
 export async function getBrands(): Promise<string[]> {

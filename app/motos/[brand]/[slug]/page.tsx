@@ -12,15 +12,15 @@ import { SpecList } from "@/components/SpecList";
 import { StockAvailability } from "@/components/StockAvailability";
 import { FaqAccordion } from "@/components/FaqAccordion";
 import { RelatedMotos } from "@/components/RelatedMotos";
+import { ModelYearSelector } from "@/components/ModelYearSelector";
 import {
   brandPath,
   cashPrice,
   formatMXN,
-  getCurrentModelYear,
-  getMotorcycleByPath,
   getMotorcycles,
-  newerModelYear,
-  productPath,
+  modelPath,
+  resolveModelPage,
+  slugWithoutYear,
 } from "@/lib/catalog";
 import { getMotorcycleReviews } from "@/lib/motorcycle-reviews";
 import { getStockSummary } from "@/lib/finva/inventory";
@@ -45,9 +45,21 @@ type Props = {
   searchParams: Promise<SearchParams>;
 };
 
+/**
+ * Se generan la URL de cada modelo (sin año) y las URLs con año de los años
+ * viejos que siguen publicados. La URL con año del año más nuevo no: redirige a
+ * la del modelo.
+ */
 export async function generateStaticParams() {
   const list = await getMotorcycles();
-  return list.map((m) => ({ brand: brandPath(m.brand), slug: m.slug }));
+  const params = new Map<string, { brand: string; slug: string }>();
+  for (const m of list) {
+    const brand = brandPath(m.brand);
+    const model = { brand, slug: slugWithoutYear(m.slug) };
+    params.set(`${model.brand}/${model.slug}`, model);
+    if (m.isLatestYear === false) params.set(`${brand}/${m.slug}`, { brand, slug: m.slug });
+  }
+  return [...params.values()];
 }
 
 /** `?utm_source=meta&fbclid=…` tal cual, para no perder la atribución al redirigir. */
@@ -62,36 +74,32 @@ function toQueryString(sp: SearchParams): string {
 }
 
 /**
- * La moto de la URL. Si no existe pero hay otro año del mismo modelo publicado
- * (ej. pidieron `ronin-2025` y ya solo está `ronin-2026`), redirige con 308
- * permanente a la ficha vigente; si tampoco hay, `undefined` (→ 404).
- * La redirección conserva los parámetros (utm, gclid, fbclid): un anuncio que
- * apunte a la ficha vieja no pierde su atribución. `searchParams` solo se lee
- * al redirigir, así que las fichas publicadas siguen siendo estáticas (ISR).
+ * La moto de la URL (ver `resolveModelPage`): la del modelo sin año, o un año
+ * viejo que sigue publicado. Las URLs con año que ya no aplican redirigen con 308
+ * a la del modelo, con los mismos parámetros (utm, gclid, fbclid) para que un
+ * anuncio que apunte a una URL vieja no pierda su atribución. `searchParams` solo
+ * se lee al redirigir, así que las fichas siguen siendo estáticas (ISR).
  */
-async function getMotoOrRedirect(
+async function getPageOrRedirect(
   brand: string,
   slug: string,
   searchParams?: Promise<SearchParams>,
 ) {
-  const moto = await getMotorcycleByPath(brand, slug);
-  if (moto) return moto;
-  const current = await getCurrentModelYear(brand, slug);
-  if (current) {
+  const { page, redirectTo } = await resolveModelPage(brand, slug);
+  if (redirectTo) {
     const qs = searchParams ? toQueryString(await searchParams) : "";
-    permanentRedirect(`${productPath(current)}${qs}`);
+    permanentRedirect(`${redirectTo}${qs}`);
   }
-  return undefined;
+  return page;
 }
 
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { brand, slug } = await params;
-  const moto = await getMotoOrRedirect(brand, slug, searchParams);
-  if (!moto) return { title: "Moto no encontrada" };
-  // Si el mismo modelo también está publicado con un año más nuevo, la ficha
-  // vieja apunta su canonical a la nueva para que no compitan entre sí.
-  const newer = newerModelYear(moto, await getMotorcycles());
-  const canonical = `${site.url}${productPath(newer ?? moto)}`;
+  const page = await getPageOrRedirect(brand, slug, searchParams);
+  if (!page) return { title: "Moto no encontrada" };
+  const { moto } = page;
+  // Una sola URL por modelo: los años viejos apuntan su canonical a la del modelo.
+  const canonical = `${site.url}${modelPath(moto)}`;
   const title = motoSeoTitle(moto);
   const description = motoSeoDescription(moto);
   return {
@@ -104,7 +112,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
       title,
       description,
       type: "website",
-      url: `${site.url}${productPath(moto)}`,
+      url: canonical,
       images: moto.imageUrl
         ? [{ url: absoluteAssetUrl(moto.imageUrl) }]
         : undefined,
@@ -161,8 +169,9 @@ const PACKAGE_ANCHOR = "compra";
 
 export default async function ProductPage({ params, searchParams }: Props) {
   const { brand, slug } = await params;
-  const moto = await getMotoOrRedirect(brand, slug, searchParams);
-  if (!moto) notFound();
+  const page = await getPageOrRedirect(brand, slug, searchParams);
+  if (!page) notFound();
+  const { moto, group } = page;
 
   const [reviews, stock] = await Promise.all([
     getMotorcycleReviews(moto.id),
@@ -278,6 +287,8 @@ export default async function ProductPage({ params, searchParams }: Props) {
               {moto.brand} {moto.model}{" "}
               <span className="product-head__year">{moto.year}</span>
             </h1>
+            {/* Una página por modelo: si hay más de un año publicado, se elige aquí (como Galgo). */}
+            <ModelYearSelector group={group} current={moto} />
           </header>
 
           {/* Respuesta directa/corta para AEO (columna `first_answer`, opcional). */}

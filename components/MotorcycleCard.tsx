@@ -6,7 +6,7 @@ import Link from 'next/link';
 import type { Motorcycle } from '@/types/motorcycle';
 import { PrecioContado } from '@/components/PrecioContado';
 import { FinvaCheckoutModal } from '@/components/FinvaCheckoutModal';
-import { cashPrice, formatMXN, productPath } from '@/lib/catalog-format';
+import { cashPrice, formatMXN, motoHref } from '@/lib/catalog-format';
 import { site } from '@/lib/site';
 
 /**
@@ -29,7 +29,7 @@ export const MotorcycleCard = memo(function MotorcycleCard({
   return (
     <article className={'card' + (compactOnMobile ? ' card--compact-mobile' : '')}>
       <Link
-        href={productPath(moto)}
+        href={motoHref(moto)}
         className={'bike-visual' + (hasPhoto ? ' bike-visual--photo' : '')}
         aria-label={`Ver ${moto.brand} ${moto.model}`}
       >
@@ -87,7 +87,7 @@ export const MotorcycleCard = memo(function MotorcycleCard({
             >
               Cómprala ya
             </FinvaCheckoutModal>
-            <Link className="btn light full" href={productPath(moto)}>Ver más detalles</Link>
+            <Link className="btn light full" href={motoHref(moto)}>Ver más detalles</Link>
           </div>
         </div>
       </div>

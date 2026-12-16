@@ -10,7 +10,7 @@ import {
   formatMXN,
   getBrands,
   getMotorcyclesByBrand,
-  productPath,
+  motoHref,
 } from '@/lib/catalog';
 import { absoluteAssetUrl } from '@/lib/product-jsonld';
 import { site } from '@/lib/site';
@@ -154,7 +154,7 @@ export default async function BrandPage({ params }: Props) {
                 {motos.map((m) => (
                   <tr key={m.id}>
                     <th scope="row">
-                      <Link href={productPath(m)}>
+                      <Link href={motoHref(m)}>
                         {m.brand} {m.model} {m.year}
                       </Link>
                     </th>

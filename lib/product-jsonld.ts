@@ -1,6 +1,6 @@
 import type { Motorcycle } from '@/types/motorcycle';
 import type { MotorcycleReview } from '@/types/motorcycle-review';
-import { cashPrice, productPath } from '@/lib/catalog';
+import { cashPrice, modelPath } from '@/lib/catalog';
 import { site } from '@/lib/site';
 
 const CONTEXT = 'https://schema.org';
@@ -75,7 +75,7 @@ function reviewToJsonLd(r: MotorcycleReview) {
 }
 
 export function buildProductJsonLd(moto: Motorcycle, reviewsCtx?: ProductJsonLdReviews): Record<string, unknown> {
-  const url = `${site.url.replace(/\/$/, '')}${productPath(moto)}`;
+  const url = `${site.url.replace(/\/$/, '')}${modelPath(moto)}`;
   const images = productImageUrls(moto);
 
   const offers = buildOffer(moto, url);

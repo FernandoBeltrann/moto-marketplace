@@ -18,7 +18,8 @@ import {
   cashPrice,
   formatMXN,
   listPriceIfPromo,
-  productPath,
+  modelPath,
+  motoHref,
 } from '@/lib/catalog-format';
 import { newerModelYear, slugWithoutYear } from '@/lib/catalog';
 import { site } from '@/lib/site';
@@ -247,7 +248,7 @@ export function brandFaqs(brand: string, motos: Motorcycle[]): FaqItem[] {
     faqs.push({
       id: 'mas-barata',
       question: `¿Cuál es la moto ${brand} más barata?`,
-      answer: `En MotoClick.mx la ${b} más económica es la <a href="${productPath(c)}">${escapeHtml(motoName(c))}</a>, en ${formatMXN(cashPrice(c))} de contado${c.monthlyFrom > 0 ? ` o a crédito desde ${formatMXN(c.monthlyFrom)} al mes` : ''}.`,
+      answer: `En MotoClick.mx la ${b} más económica es la <a href="${motoHref(c)}">${escapeHtml(motoName(c))}</a>, en ${formatMXN(cashPrice(c))} de contado${c.monthlyFrom > 0 ? ` o a crédito desde ${formatMXN(c.monthlyFrom)} al mes` : ''}.`,
     });
   }
   if (s.minPrice > 0) {
@@ -261,7 +262,7 @@ export function brandFaqs(brand: string, motos: Motorcycle[]): FaqItem[] {
     id: 'modelos',
     question: `¿Qué modelos ${brand} hay a crédito?`,
     answer: `Hay ${s.count === 1 ? '1 modelo' : `${s.count} modelos`}: ${motos
-      .map((m) => `<a href="${productPath(m)}">${escapeHtml(`${m.model} ${m.year}`)}</a>`)
+      .map((m) => `<a href="${motoHref(m)}">${escapeHtml(`${m.model} ${m.year}`)}</a>`)
       .join(', ')}.`,
   });
   faqs.push({
@@ -315,7 +316,7 @@ export function breadcrumbNode(
 /** JSON-LD extra de la ficha (el Product sigue en product-jsonld.ts): migas y preguntas. */
 export function buildMotoPageJsonLd(m: Motorcycle, faqs: FaqItem[]): Record<string, unknown> {
   const base = site.url.replace(/\/$/, '');
-  const url = `${base}${productPath(m)}`;
+  const url = `${base}${modelPath(m)}`;
   return {
     '@context': 'https://schema.org',
     '@graph': [
@@ -323,7 +324,7 @@ export function buildMotoPageJsonLd(m: Motorcycle, faqs: FaqItem[]): Record<stri
         { name: 'Inicio', path: '/' },
         { name: 'Motos a crédito', path: '/motos-a-credito' },
         { name: `Motos ${m.brand}`, path: `/motos/${brandPath(m.brand)}` },
-        { name: `${m.model} ${m.year}`, path: productPath(m) },
+        { name: m.model, path: modelPath(m) },
       ]),
       faqPageNode(url, faqs),
     ],
@@ -362,7 +363,7 @@ export function buildBrandPageJsonLd(
             '@type': 'ListItem',
             position: i + 1,
             name: motoName(m),
-            url: `${base}${productPath(m)}`,
+            url: `${base}${motoHref(m)}`,
           })),
         },
       },

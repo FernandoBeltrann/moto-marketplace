@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import type { Motorcycle } from '@/types/motorcycle';
-import { brandPath, cashPrice, formatMXN, productPath } from '@/lib/catalog-format';
+import { brandPath, cashPrice, formatMXN, motoHref } from '@/lib/catalog-format';
 
 /**
  * «Otras motos que te pueden interesar» al pie de la ficha. Son enlaces normales
@@ -13,7 +13,7 @@ export function RelatedMotos({ motos, brand }: { motos: Motorcycle[]; brand: str
   return (
     <section className="section related-motos" aria-labelledby="relacionadas">
       <div className="container">
-        <div className="section-head">
+        <div className="section-head section-head--stack">
           <div>
             <h2 id="relacionadas">Otras motos que te pueden interesar</h2>
             <p>Del mismo tipo o de un precio parecido, también a crédito.</p>
@@ -25,7 +25,7 @@ export function RelatedMotos({ motos, brand }: { motos: Motorcycle[]; brand: str
         <ul className="related-grid">
           {motos.map((m) => (
             <li key={m.id}>
-              <Link className="mini-card" href={productPath(m)}>
+              <Link className="mini-card" href={motoHref(m)}>
                 <span className="mini-card__media">
                   {m.imageUrl ? (
                     <Image
