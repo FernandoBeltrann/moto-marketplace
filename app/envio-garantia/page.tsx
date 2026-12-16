@@ -23,6 +23,11 @@ export default function EnvioGarantiaPage() {
           Esta página resume cómo trabajamos el envío y qué ocurre con garantías y devoluciones. Los datos
           estructurados de cada moto enlazan aquí para que coincida con lo que ves en el sitio.
         </p>
+        {/* Google mostraba esta página para «motoclick es confiable / es legal»: lleva a la que sí responde. */}
+        <p className="small">
+          ¿Quieres saber quién está detrás de MotoClick antes de comprar?{' '}
+          <Link href="/motoclick-es-confiable">¿MotoClick es confiable?</Link>
+        </p>
 
         <nav aria-label="Índice" className="small muted" style={{ marginBottom: 24 }}>
           <Link href="#envio">Envío</Link>

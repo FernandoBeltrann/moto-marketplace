@@ -21,4 +21,20 @@ export const site = {
     instagram: 'https://www.instagram.com/motoclick.mx/',
     tiktok: 'https://www.tiktok.com/@finvatecapp',
   },
+  /**
+   * Empresa que opera el sitio: la misma razón social y domicilio del Aviso de
+   * privacidad. Alimenta Organization (legalName/address) y la página
+   * «¿MotoClick es confiable?».
+   */
+  legal: {
+    name: 'Finvatecapp S.A. de C.V.',
+    shortName: 'Finva',
+    streetAddress: 'Blvd. Manuel Ávila Camacho 1920',
+    locality: 'Naucalpan de Juárez',
+    region: 'Estado de México',
+    postalCode: '53100',
+    country: 'MX',
+  },
+  /** Teléfono de atención (el mismo del WhatsApp), en formato internacional para schema.org. */
+  phoneE164: '+525610420474',
 };

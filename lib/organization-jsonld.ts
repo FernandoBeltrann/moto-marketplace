@@ -18,8 +18,25 @@ export function buildOrganizationJsonLd(): Record<string, unknown> {
     '@type': 'Organization',
     '@id': `${base}/#organization`,
     name: site.name,
+    legalName: site.legal.name,
     url: base,
     logo: `${base}${site.logoPath}`,
+    description: site.description,
+    address: {
+      '@type': 'PostalAddress',
+      streetAddress: site.legal.streetAddress,
+      addressLocality: site.legal.locality,
+      addressRegion: site.legal.region,
+      postalCode: site.legal.postalCode,
+      addressCountry: site.legal.country,
+    },
+    contactPoint: {
+      '@type': 'ContactPoint',
+      telephone: site.phoneE164,
+      contactType: 'customer service',
+      areaServed: 'MX',
+      availableLanguage: 'es',
+    },
     sameAs: [site.social.facebook, site.social.instagram, site.social.tiktok],
   };
 }

@@ -20,6 +20,7 @@ export const revalidate = 3600;
 const STATIC_PATHS = [
   '/',
   '/motos-a-credito',
+  '/motoclick-es-confiable',
   '/asi-funciona-comprar-tu-moto-a-credito-con-motoclick',
   '/blog',
   '/envio-garantia',
