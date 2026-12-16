@@ -95,7 +95,9 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const title = motoSeoTitle(moto);
   const description = motoSeoDescription(moto);
   return {
-    title,
+    // Sin « | MotoClick.mx»: Google ya muestra el nombre del sitio arriba del
+    // resultado y el sufijo empujaba la mensualidad fuera de lo visible.
+    title: { absolute: title },
     description,
     alternates: { canonical },
     openGraph: {

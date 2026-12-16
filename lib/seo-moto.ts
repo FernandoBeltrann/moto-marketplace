@@ -91,8 +91,8 @@ export function joinEs(items: string[]): string {
 }
 
 /**
- * Title de la ficha (el layout le agrega « | MotoClick.mx»). Primero nombre y
- * precio, que es lo que se busca; la mensualidad es lo que nos distingue.
+ * Title de la ficha (va como `absolute`, sin « | MotoClick.mx»). Primero nombre
+ * y precio, que es lo que se busca; la mensualidad es lo que nos distingue.
  */
 export function motoSeoTitle(m: Motorcycle): string {
   const name = motoName(m);
