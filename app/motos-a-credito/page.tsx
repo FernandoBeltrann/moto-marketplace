@@ -3,13 +3,15 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { CatalogClient } from '@/components/CatalogClient';
 import { CatalogFallback } from '@/components/CatalogFallback';
-import { FaqAccordion, type FaqItem } from '@/components/FaqAccordion';
+import { FaqAccordion } from '@/components/FaqAccordion';
 import { ApplyCreditCta } from '@/components/ApplyCreditCta';
 import { VideoModalCard } from '@/components/VideoModalCard';
 import { YouTubeThumbnail } from '@/components/YouTubeThumbnail';
 import { BrandLinks } from '@/components/BrandLinks';
 import { getMotorcycles } from '@/lib/catalog';
 import { toApplyCreditMoto } from '@/lib/catalog-format';
+import { creditoFaqs, CREDITO_STEPS as STEPS } from '@/lib/motos-a-credito-content';
+import { FinancierasCat } from '@/components/FinancierasCat';
 import { buildMotosACreditoJsonLd } from '@/lib/motos-a-credito-jsonld';
 import { site } from '@/lib/site';
 
@@ -30,68 +32,6 @@ const PAGE_DESCRIPTION =
 
 /** Video explicativo del hero: el mismo del home ("Cómo funciona MotoClick", 16:9). */
 const VIDEO_ID = 'RlHX_EdgMkI';
-
-const STEPS = [
-  {
-    id: 'selecciona',
-    title: '1. Selecciona tu moto',
-    text: 'Elige tu moto nueva del catálogo y calcula una mensualidad estimada antes de aplicar.',
-  },
-  {
-    id: 'aplica',
-    title: '2. Aplica en línea',
-    text: 'Llenas la solicitud digital y autorizas la consulta de tu historial crediticio. Un agente Finva te contacta por WhatsApp.',
-  },
-  {
-    id: 'aprueba',
-    title: '3. Recibe tu aprobación',
-    text: 'La respuesta tarda desde 3 minutos hasta 24 horas, según la financiera. Si te rechazan, buscamos otra opción.',
-  },
-  {
-    id: 'estrena',
-    title: '4. Estrena tu moto',
-    text: 'Pagas el enganche (si aplica), firmas tu contrato y recoges tu moto en la agencia, normalmente de 1 a 10 días hábiles después de aprobado.',
-  },
-] as const;
-
-const FAQS: FaqItem[] = [
-  {
-    id: 'como-funciona',
-    question: '¿Cómo funciona comprar una moto a crédito con MotoClick?',
-    answer:
-      'Eliges tu moto, llenas una solicitud en línea y Finva evalúa tu perfil e historial crediticio para asignarte la financiera aliada con mayor probabilidad de aprobarte. Un agente Finva te acompaña por WhatsApp hasta la entrega en la agencia.',
-  },
-  {
-    id: 'buro',
-    question: '¿Puedo sacar una moto a crédito si estoy en buró de crédito?',
-    answer:
-      'Sí, es posible. Un historial negativo en el buró no descarta automáticamente tu solicitud: evaluamos tu perfil completo y buscamos la financiera con mayor probabilidad de aprobarte. Si no calificas directamente, existe la opción de sumar un aval.',
-  },
-  {
-    id: 'sin-enganche',
-    question: '¿Puedo comprar una moto a crédito sin enganche?',
-    answer:
-      'Sí, dependiendo de la financiera y de tu perfil. Si priorizas no dar enganche, se ajusta la tasa o el plazo; si buscas la tasa más baja, normalmente se pide más enganche y documentación. Cuéntanos qué te importa más (enganche, tasa o mensualidad) y buscamos la mejor combinación.',
-  },
-  {
-    id: 'requisitos',
-    question: '¿Qué requisitos piden para una moto a crédito?',
-    answer:
-      'Siempre se requiere tu INE. Según la financiera y tu perfil, también pueden pedir comprobante de ingresos de los últimos 3 meses, comprobante de domicilio, referencias y datos de empleo. Si trabajas por tu cuenta o eres repartidor, los estados de cuenta son el comprobante más aceptado, y hay financieras que no piden comprobante de ingresos.',
-  },
-  {
-    id: 'tiempos',
-    question: '¿Cuánto tardan en aprobarme y entregarme la moto?',
-    answer:
-      'La aprobación tarda desde 3 minutos hasta 24 horas, según la financiera; los bancos suelen tardar más que las financieras no bancarias. La entrega es de 1 a 10 días hábiles después de la aprobación, según la financiera y el inventario de la agencia.',
-  },
-  {
-    id: 'financieras',
-    question: '¿MotoClick es una financiera? ¿Con quién trabajan?',
-    answer:
-      'No. MotoClick es la plataforma de Finva para financiar tu moto: evaluamos tu perfil y te conectamos con una financiera aliada, como HeyBanco, Santander, BBVA, Atrato, Maxikash, CrediToGo o Galgo. La aprobación final y los términos del crédito los define la financiera.',
-  },
-];
 
 export const metadata: Metadata = {
   title: PAGE_TITLE,
@@ -116,6 +56,8 @@ export const metadata: Metadata = {
 export default async function MotosACreditoPage() {
   const motos = await getMotorcycles();
   const applyMotos = motos.map(toApplyCreditMoto);
+  const now = new Date();
+  const FAQS = creditoFaqs(now);
   const brands = Array.from(new Set(motos.map((m) => m.brand))).sort();
   const brandList =
     brands.length > 1 ? `${brands.slice(0, -1).join(', ')} y ${brands[brands.length - 1]}` : brands[0] ?? '';
@@ -208,6 +150,23 @@ export default async function MotosACreditoPage() {
               ))}
             </div>
           </div>
+        </div>
+      </section>
+
+      <section className="section" id="financieras" style={{ scrollMarginTop: 80 }}>
+        <div className="container">
+          <div className="section-head section-head--stack">
+            <div>
+              <span className="eyebrow">Financieras aliadas</span>
+              <h2>CAT, plazo y enganche de cada financiera</h2>
+              <p className="muted" style={{ maxWidth: 720 }}>
+                El costo de una moto a crédito cambia mucho de una financiera a otra. Las de CAT más
+                bajo suelen pedir más requisitos; por eso Finva revisa tu perfil y te asigna la que
+                tiene más probabilidad de aprobarte.
+              </p>
+            </div>
+          </div>
+          <FinancierasCat now={now} />
         </div>
       </section>
 

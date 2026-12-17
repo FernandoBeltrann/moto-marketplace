@@ -138,7 +138,7 @@ export function motoFaqs(m: Motorcycle): FaqItem[] {
     faqs.push({
       id: 'mensualidad',
       question: `¿Cuánto se paga al mes por la ${name}?`,
-      answer: `La mensualidad estimada empieza en ${formatMXN(m.monthlyFrom)}. Es una estimación: cambia según el precio final, el enganche, el plazo, tu perfil crediticio y la financiera que te apruebe. En esta página puedes calcularla con el enganche y el plazo que prefieras.`,
+      answer: `La mensualidad estimada empieza en ${formatMXN(m.monthlyFrom)}. Es una estimación: cambia según el precio final, el enganche, el plazo, tu perfil crediticio y la financiera que te apruebe. En esta página puedes calcularla con el enganche y el plazo que prefieras. El CAT también depende de la financiera: consulta el que publica cada una en <a href="/motos-a-credito#financieras">financieras aliadas</a>.`,
     });
   }
 
