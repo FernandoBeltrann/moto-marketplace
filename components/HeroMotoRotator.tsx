@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { productPath } from '@/lib/catalog-format';
+import { motoHref } from '@/lib/catalog-format';
 import type { Motorcycle } from '@/types/motorcycle';
 
 const ROTATE_MS = 5500;
@@ -80,7 +80,7 @@ export function HeroMotoRotator({ slides, href, linkLabel, interactive = true }:
 
   return (
     <Link
-      href={href ?? productPath(m)}
+      href={href ?? motoHref(m)}
       className="bike-visual bike-visual--photo hero-moto-rotator"
       style={{ borderRadius: 24 }}
       aria-label={href ? (linkLabel ?? `Ver ${m.brand} ${m.model}`) : `Ver ${m.brand} ${m.model}`}

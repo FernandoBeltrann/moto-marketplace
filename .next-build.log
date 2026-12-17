@@ -1,0 +1,12 @@
+Attention: Next.js now collects completely anonymous telemetry regarding usage.
+This information is used to shape Next.js' roadmap and prioritize features.
+You can learn more, including how to opt-out if you'd not like to participate in this anonymous program, by visiting the following URL:
+https://nextjs.org/telemetry
+
+  Downloading swc package @next/swc-linux-arm64-gnu... to /sessions/rcw-01mblf21pazajzrjjyjznxyj/.cache/next-swc
+unhandledRejection [Error: ENOSPC: no space left on device, write] {
+  errno: -28,
+  code: 'ENOSPC',
+  syscall: 'write'
+}
+BUILD_EXIT=1

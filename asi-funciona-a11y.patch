@@ -1,0 +1,72 @@
+--- a/components/StepsTabs.tsx
++++ b/components/StepsTabs.tsx
+@@ -65,6 +65,7 @@
+               key={step.id}
+               type="button"
+               role="tab"
++              id={`tab-${step.id}`}
+               aria-selected={isActive}
+               aria-controls={`panel-${step.id}`}
+               className={'steps-tabs__pill' + (isActive ? ' steps-tabs__pill--active' : '')}
+@@ -90,6 +91,7 @@
+           key={step.id}
+           id={`panel-${step.id}`}
+           role="tabpanel"
++          aria-labelledby={`tab-${step.id}`}
+           className={'steps-tabs__panel' + (step.id === active ? ' steps-tabs__panel--active' : '')}
+         >
+           {panels[step.id]}
+--- a/app/asi-funciona-comprar-tu-moto-a-credito-con-motoclick/page.tsx
++++ b/app/asi-funciona-comprar-tu-moto-a-credito-con-motoclick/page.tsx
+@@ -227,31 +227,18 @@
+           panels={{
+             selecciona: (
+               <>
+-                <h2 id="selecciona">1. Selecciona</h2>
++                <h2 id="selecciona">Selecciona tu moto</h2>
+                 <p>
+                   Explora el catálogo de Motoclick por marca, cilindraje y presupuesto. Cada ficha muestra
+                   precio, mensualidad estimada y enganche sugerido para que compares antes de decidir cuál te
+                   conviene.
+                 </p>
+                 <FaqAccordion items={SELECCIONA_FAQS} />
+-                <h3>Lo que dicen nuestros clientes</h3>
+-                <div className="testimonials-grid">
+-                  <div className="testimonial-card">
+-                    <span className="testimonial-card__label">🎬 Testimonio en video</span>
+-                    <span className="testimonial-card__note">
+-                      (pendiente de producción — micro-campaña de recolección)
+-                    </span>
+-                  </div>
+-                  <div className="testimonial-card">
+-                    <span className="testimonial-card__label">⭐ Reseñas de Google</span>
+-                    <span className="testimonial-card__note">(placeholder — enlazar a reseñas reales cuando existan)</span>
+-                  </div>
+-                </div>
+               </>
+             ),
+             aplica: (
+               <>
+-                <h2 id="aplica">2. Aplica</h2>
++                <h2 id="aplica">Aplica para tu crédito</h2>
+                 <p>
+                   Una vez que elegiste tu moto, inicia tu solicitud de crédito directamente desde su ficha. Vas
+                   a necesitar tus datos personales, domicilio, e información financiera y laboral básica para
+@@ -268,7 +255,7 @@
+             ),
+             aprueba: (
+               <>
+-                <h2 id="aprueba">3. Aprueba</h2>
++                <h2 id="aprueba">Aprueba tu crédito</h2>
+                 <p>
+                   Con tu solicitud completa, Finva continúa la evaluación: revisa la información proporcionada,
+                   confirma los documentos necesarios y te notifica el resultado de la aprobación junto con las
+@@ -280,7 +267,7 @@
+             ),
+             estrena: (
+               <>
+-                <h2 id="estrena">4. Estrena</h2>
++                <h2 id="estrena">Estrena tu moto</h2>
+                 <p>
+                   Una vez aprobado tu crédito, se formaliza el contrato y se coordina la entrega de tu moto. A
+                   partir de ahí, la unidad es tuya para que empieces a usarla.

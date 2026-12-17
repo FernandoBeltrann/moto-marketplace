@@ -1,5 +1,5 @@
 import { site } from '@/lib/site';
-import { productPath } from '@/lib/catalog-format';
+import { motoHref } from '@/lib/catalog-format';
 import type { Motorcycle } from '@/types/motorcycle';
 
 const PATH = '/motos-a-credito';
@@ -46,7 +46,7 @@ export function buildMotosACreditoJsonLd(
             '@type': 'ListItem',
             position: i + 1,
             name: `${m.brand} ${m.model} ${m.year}`,
-            url: `${base}${productPath(m)}`,
+            url: `${base}${motoHref(m)}`,
           })),
         },
       },

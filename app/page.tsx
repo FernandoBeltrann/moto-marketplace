@@ -6,15 +6,33 @@ import { HeroMotoRotator } from '@/components/HeroMotoRotator';
 import { HomeStepsLinks } from '@/components/HomeStepsLinks';
 import { VideoModalCard } from '@/components/VideoModalCard';
 import { MotorcycleCard } from '@/components/MotorcycleCard';
+import { BrandLinks } from '@/components/BrandLinks';
 import { getBrands, getMotorcycles } from '@/lib/catalog';
 import { toApplyCreditMoto } from '@/lib/catalog-format';
+import { site } from '@/lib/site';
 
 export const revalidate = 120;
 
+/**
+ * SEO del home: el title era el lema del hero, sin la marca. Para «motoclick»
+ * (la búsqueda con más clics) el sitio salía en la posición 3 en promedio y el
+ * title no decía de quién era la página. El H1 del hero se queda igual.
+ */
+const HOME_TITLE = 'MotoClick.mx: compra tu moto nueva a crédito en línea';
+const HOME_DESCRIPTION =
+  'Elige tu moto nueva y te conectamos con la financiera con más probabilidad de aprobarte. Yamaha, Suzuki, KTM, Bajaj y más, con factura original y garantía de agencia.';
+
 export const metadata: Metadata = {
-  title: 'Elige tu moto. Nosotros buscamos quién te financie.',
-  description:
-    'Elige tu moto nueva y te conectamos con la financiera con más probabilidad de aprobarte. Yamaha, Suzuki, KTM, Bajaj y más. Aplica en línea.',
+  title: { absolute: HOME_TITLE },
+  description: HOME_DESCRIPTION,
+  alternates: { canonical: `${site.url.replace(/\/$/, '')}/` },
+  openGraph: {
+    title: HOME_TITLE,
+    description: HOME_DESCRIPTION,
+    type: 'website',
+    url: `${site.url.replace(/\/$/, '')}/`,
+    images: [{ url: site.logoPath }],
+  },
 };
 
 // Copy del home (migrado de la versión 40 de cms_page_versions, página "inicio").
@@ -65,6 +83,15 @@ export default async function HomePage() {
             <Link className="btn" href="/motos-a-credito">{FEATURED_CTA}</Link>
           </div>
           <div className="grid">{featured.map((moto) => <MotorcycleCard moto={moto} key={moto.id} />)}</div>
+        </div>
+      </section>,
+
+      <section className="section section--brands" key="brands">
+        <div className="container">
+          <div className="section-head">
+            <div><h2>Motos a crédito por marca</h2><p>Precios, mensualidades y todos los modelos de cada marca.</p></div>
+          </div>
+          <BrandLinks />
         </div>
       </section>,
   ];

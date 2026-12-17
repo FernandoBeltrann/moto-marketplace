@@ -1619,6 +1619,8 @@ body .finva-modal-iframe-wrapper {
   .product-buy > .trust-row { order: 5; }
   .product-section--para-quien { order: 6; }
   .product-section--ficha { order: 7; }
+  /* Preguntas al final: sin `order` saldrían arriba del nombre y el precio. */
+  .product-section--faq { order: 8; }
   .product-section { margin-top: 32px; }
   .price-block { padding: 18px; }
 
@@ -2166,4 +2168,123 @@ ol.kpi-strip { list-style: none; padding: 0; margin-bottom: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .moto-gallery__arrow, .moto-gallery__dot { transition: none; }
+}
+
+/* ── SEO: enlaces por marca, motos relacionadas y tabla de precios ─────────── */
+.brand-links { list-style: none; display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; }
+.brand-links__item {
+  display: inline-block;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 9px 15px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+.brand-links__item:hover { border-color: var(--green); color: var(--green-dark); }
+.brand-links__item:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+.brand-links__heading { margin: 36px 0 12px; font-size: 18px; letter-spacing: -.02em; }
+
+.footer-brands { margin-top: 28px; padding-top: 20px; border-top: 1px solid rgba(255, 255, 255, .12); }
+.footer-brands__title { margin: 0 0 10px; font-size: 13px; font-weight: 800; color: #fff; }
+.footer-brands ul { list-style: none; display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0; padding: 0; }
+.footer-brands a { color: #b8c5b8; font-size: 13px; }
+.footer-brands a:hover { color: #fff; }
+
+.related-grid { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; }
+.mini-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  height: 100%;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 12px 14px 16px;
+}
+.mini-card:hover { border-color: var(--green); }
+.mini-card:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+.mini-card__media { position: relative; display: block; height: 140px; margin-bottom: 8px; }
+.mini-card__meta { font-size: 12px; color: var(--muted); }
+.mini-card__name { font-size: 16px; letter-spacing: -.02em; }
+.mini-card__price { font-size: 13px; color: var(--green-dark); font-weight: 700; }
+
+.price-table-wrap { overflow-x: auto; margin-top: 16px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); }
+.price-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.price-table th, .price-table td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.price-table thead th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.price-table tbody tr:last-child th, .price-table tbody tr:last-child td { border-bottom: 0; }
+.price-table tbody th a { color: var(--green-dark); font-weight: 700; }
+
+@media (max-width: 860px) {
+  .related-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 420px) {
+  .mini-card__media { height: 110px; }
+}
+
+/* ── Ficha: selector de año (una URL por modelo) ──────────────────────────── */
+.year-selector { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; margin-top: 10px; }
+.year-selector__label { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.year-selector ul { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; }
+.year-selector__item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 14px;
+}
+.year-selector__item span { font-size: 12px; color: var(--muted); }
+.year-selector__item:hover { border-color: var(--green); }
+.year-selector__item.is-active { border-color: var(--green); background: var(--soft); color: var(--green-dark); }
+.year-selector__item:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+
+/* ── «¿MotoClick es confiable?» ────────────────────────────────────────────── */
+.trust-ctas { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.trust-cards { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; }
+.trust-card { display: flex; flex-direction: column; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 22px; }
+.trust-card__icon { color: var(--green-dark); background: var(--soft); border-radius: 12px; padding: 8px; width: 40px; height: 40px; }
+.trust-card__title { margin: 6px 0 0; font-size: 18px; letter-spacing: -.02em; }
+.trust-card__text { margin: 0; color: var(--muted); line-height: 1.55; font-size: 15px; flex: 1; }
+.trust-card__link { color: var(--green-dark); font-weight: 800; font-size: 14px; }
+.trust-card__link:hover { text-decoration: underline; }
+
+.trust-steps { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 0; padding: 0; }
+.trust-step { display: flex; flex-direction: column; gap: 6px; height: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 18px; }
+.trust-step:hover { border-color: var(--green); }
+.trust-step:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+.trust-step__num { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 999px; background: var(--green); color: #fff; font-weight: 900; font-size: 14px; }
+.trust-step__title { font-size: 16px; letter-spacing: -.02em; margin-top: 4px; }
+.trust-step__text { color: var(--muted); font-size: 14px; line-height: 1.5; flex: 1; }
+.trust-step__more { color: var(--green-dark); font-weight: 800; font-size: 13px; }
+
+.trust-dodont { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
+.trust-dodont__col { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 22px; }
+.trust-dodont__col h3 { margin: 0 0 10px; font-size: 16px; color: var(--green-dark); }
+.trust-dodont__col--no h3 { color: var(--text); }
+.trust-dodont__col ul { margin: 0; padding-left: 18px; display: grid; gap: 8px; line-height: 1.5; }
+
+.trust-verify { margin: 16px 0 0; padding-left: 18px; display: grid; gap: 10px; line-height: 1.55; }
+.trust-verify a { color: var(--green-dark); font-weight: 700; text-decoration: underline; }
+
+.trust-final { text-align: left; }
+.trust-final p { color: var(--muted); }
+
+@media (max-width: 960px) {
+  .trust-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .trust-cards, .trust-dodont { grid-template-columns: 1fr; }
+}
+@media (max-width: 480px) {
+  .trust-steps { grid-template-columns: 1fr; }
+}
+
+/* Encabezado de sección con botón: en celular el botón va debajo del texto. */
+@media (max-width: 760px) {
+  .section-head--stack { flex-direction: column; align-items: flex-start; gap: 12px; }
 }

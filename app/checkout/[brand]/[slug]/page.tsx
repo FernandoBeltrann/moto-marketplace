@@ -8,7 +8,8 @@ import {
   cashPrice,
   formatMXN,
   getMotorcycleByPath,
-  productPath,
+  modelPath,
+  motoHref,
 } from '@/lib/catalog';
 import { getMaxInstallments, getMercadoPagoPublicKey } from '@/lib/mercadopago';
 import { site } from '@/lib/site';
@@ -25,7 +26,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: `Pagar ${moto.brand} ${moto.model} ${moto.year}`,
     description: 'Paga tu moto con tarjeta de débito (1 pago) o crédito (hasta 24 meses).',
     robots: { index: false, follow: false },
-    alternates: { canonical: `${site.url}${productPath(moto)}` },
+    alternates: { canonical: `${site.url}${modelPath(moto)}` },
   };
 }
 
@@ -44,7 +45,7 @@ export default async function CheckoutPage({ params }: Props) {
     <main className="product-hero">
       <div className="container product-grid">
         <div>
-          <Link href={productPath(moto)} className="small muted">
+          <Link href={motoHref(moto)} className="small muted">
             ← Volver al detalle
           </Link>
           <div

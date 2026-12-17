@@ -7,6 +7,7 @@ import { FaqAccordion, type FaqItem } from '@/components/FaqAccordion';
 import { ApplyCreditCta } from '@/components/ApplyCreditCta';
 import { VideoModalCard } from '@/components/VideoModalCard';
 import { YouTubeThumbnail } from '@/components/YouTubeThumbnail';
+import { BrandLinks } from '@/components/BrandLinks';
 import { getMotorcycles } from '@/lib/catalog';
 import { toApplyCreditMoto } from '@/lib/catalog-format';
 import { buildMotosACreditoJsonLd } from '@/lib/motos-a-credito-jsonld';
@@ -166,6 +167,9 @@ export default async function MotosACreditoPage() {
           <Suspense fallback={<CatalogFallback motos={motos} />}>
             <CatalogClient motos={motos} />
           </Suspense>
+          {/* Después del catálogo para no mover la primera pantalla del celular (FIN-154). */}
+          <h3 className="brand-links__heading">Motos a crédito por marca</h3>
+          <BrandLinks />
         </div>
       </section>
 

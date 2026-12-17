@@ -46,4 +46,10 @@ export type Motorcycle = {
    * reactivarlo por producto desde Directus.
    */
   showPrice?: boolean;
+  /**
+   * `false` si el mismo modelo también está publicado con un año más nuevo
+   * (lo calcula `getMotorcycles`). Decide si las tarjetas enlazan a la URL del
+   * modelo o a la URL con año.
+   */
+  isLatestYear?: boolean;
 };
