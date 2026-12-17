@@ -1,13 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { site } from '@/lib/site';
+import { pageMetadata } from '@/lib/page-metadata';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'Aviso de privacidad',
   description:
     'Aviso de privacidad de Finvatecapp S.A. de C.V. (Finva): datos personales que recaba, finalidades, transferencias, derechos ARCO y contacto.',
-  alternates: { canonical: `${site.url.replace(/\/$/, '')}/aviso-de-privacidad` },
-};
+  path: '/aviso-de-privacidad',
+});
 
 export default function AvisoDePrivacidadPage() {
   return (

@@ -36,10 +36,11 @@ export const metadata: Metadata = {
     // tarjeta sin imagen. Product y BlogPosting siguen usando su propia foto real.
     images: [{ url: site.logoPath }],
   },
+  // Sin title ni description: con ellos todas las páginas salían en X con el
+  // nombre genérico de la marca. Sin ellos, X usa el og:title y la og:description
+  // de cada página.
   twitter: {
     card: 'summary_large_image',
-    title: site.name,
-    description: site.description,
     images: [site.logoPath],
   },
   /** URLs absolutas estables (public/) para que Google pueda indexar el favicon en resultados. */

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { site } from '@/lib/site';
+import { pageMetadata } from '@/lib/page-metadata';
 import { StepsTabs } from '@/components/StepsTabs';
 import { FaqAccordion, type FaqItem } from '@/components/FaqAccordion';
 import { buildAsiFuncionaJsonLd } from '@/lib/asi-funciona-jsonld';
@@ -205,13 +205,11 @@ const ESTRENA_VIDEO_TITLE = '¿Cuándo te entregan tu moto a crédito? Así es e
 const PAGE_DESCRIPTION =
   'Los 4 pasos para comprar tu moto a crédito con MotoClick: selecciona, aplica, aprueba y estrena. Resuelve tus dudas para elegir la moto correcta para ti.';
 
-export const metadata: Metadata = {
-  title: 'Así funciona comprar tu moto a crédito con Motoclick',
+export const metadata: Metadata = pageMetadata({
+  title: 'Así funciona comprar tu moto a crédito con MotoClick',
   description: PAGE_DESCRIPTION,
-  alternates: {
-    canonical: `${site.url.replace(/\/$/, '')}/asi-funciona-comprar-tu-moto-a-credito-con-motoclick`,
-  },
-};
+  path: '/asi-funciona-comprar-tu-moto-a-credito-con-motoclick',
+});
 
 export default async function AsiFuncionaPage() {
   const motos = (await getMotorcycles()).map(toApplyCreditMoto);
@@ -245,7 +243,7 @@ export default async function AsiFuncionaPage() {
           {' · '}
           <Link href="/motos-a-credito">Moto a crédito</Link>
         </p>
-        <h1 style={{ marginTop: 0 }}>Así funciona comprar tu moto a crédito con Motoclick</h1>
+        <h1 style={{ marginTop: 0 }}>Así funciona comprar tu moto a crédito con MotoClick</h1>
         <p>
           De elegir tu moto a tenerla en tus manos, en 4 pasos. Toca cada uno para ver las preguntas de esa
           etapa. Financiamiento gestionado por Finva.

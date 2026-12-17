@@ -1,16 +1,16 @@
 import type { Metadata } from 'next';
 import { BlogPostCard } from '@/components/BlogPostCard';
 import { getBlogPosts } from '@/lib/blog';
-import { site } from '@/lib/site';
+import { pageMetadata } from '@/lib/page-metadata';
 
 export const revalidate = 120;
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'Blog',
   description:
     'Guías y noticias sobre motos, financiamiento y cómo comprar tu moto con MotoClick.',
-  alternates: { canonical: `${site.url.replace(/\/$/, '')}/blog` },
-};
+  path: '/blog',
+});
 
 export default async function BlogIndexPage() {
   const posts = await getBlogPosts();

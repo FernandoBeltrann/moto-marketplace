@@ -1,13 +1,14 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { pageMetadata } from '@/lib/page-metadata';
 import { site } from '@/lib/site';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'Envío y garantía',
   description:
     'Políticas de envío en Ciudad de México y zona metropolitana, resto de la República, y garantías según marca.',
-  alternates: { canonical: `${site.url.replace(/\/$/, '')}/envio-garantia` },
-};
+  path: '/envio-garantia',
+});
 
 export default function EnvioGarantiaPage() {
   return (
