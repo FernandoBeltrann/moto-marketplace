@@ -39,10 +39,8 @@ import {
 
 export const revalidate = 120;
 
-type SearchParams = Record<string, string | string[] | undefined>;
 type Props = {
   params: Promise<{ brand: string; slug: string }>;
-  searchParams: Promise<SearchParams>;
 };
 
 /**
@@ -62,40 +60,23 @@ export async function generateStaticParams() {
   return [...params.values()];
 }
 
-/** `?utm_source=meta&fbclid=…` tal cual, para no perder la atribución al redirigir. */
-function toQueryString(sp: SearchParams): string {
-  const qs = new URLSearchParams();
-  for (const [k, v] of Object.entries(sp)) {
-    if (Array.isArray(v)) v.forEach((x) => qs.append(k, x));
-    else if (v != null) qs.append(k, v);
-  }
-  const s = qs.toString();
-  return s ? `?${s}` : "";
-}
-
 /**
  * La moto de la URL (ver `resolveModelPage`): la del modelo sin año, o un año
- * viejo que sigue publicado. Las URLs con año que ya no aplican redirigen con 308
- * a la del modelo, con los mismos parámetros (utm, gclid, fbclid) para que un
- * anuncio que apunte a una URL vieja no pierda su atribución. `searchParams` solo
- * se lee al redirigir, así que las fichas siguen siendo estáticas (ISR).
+ * viejo que sigue publicado. Las URLs con año que ya no aplican las redirige
+ * `proxy.ts` con 308 y los mismos parámetros (utm, gclid, fbclid), antes de la
+ * caché de ISR. Aquí NO se lee `searchParams`: en una ficha ISR eso truena con
+ * DYNAMIC_SERVER_USAGE (500) en `next start`. Este `permanentRedirect` sin
+ * parámetros solo queda de respaldo (p. ej. si el proxy no pudo leer el catálogo).
  */
-async function getPageOrRedirect(
-  brand: string,
-  slug: string,
-  searchParams?: Promise<SearchParams>,
-) {
+async function getPageOrRedirect(brand: string, slug: string) {
   const { page, redirectTo } = await resolveModelPage(brand, slug);
-  if (redirectTo) {
-    const qs = searchParams ? toQueryString(await searchParams) : "";
-    permanentRedirect(`${redirectTo}${qs}`);
-  }
+  if (redirectTo) permanentRedirect(redirectTo);
   return page;
 }
 
-export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { brand, slug } = await params;
-  const page = await getPageOrRedirect(brand, slug, searchParams);
+  const page = await getPageOrRedirect(brand, slug);
   if (!page) return { title: "Moto no encontrada" };
   const { moto } = page;
   // Una sola URL por modelo: los años viejos apuntan su canonical a la del modelo.
@@ -167,9 +148,9 @@ function TrustIcon({ name }: { name: "truck" | "shield" | "bolt" }) {
 /** `id` de la sección del package: destino de «Calcula tu mensualidad» (FIN-154). */
 const PACKAGE_ANCHOR = "compra";
 
-export default async function ProductPage({ params, searchParams }: Props) {
+export default async function ProductPage({ params }: Props) {
   const { brand, slug } = await params;
-  const page = await getPageOrRedirect(brand, slug, searchParams);
+  const page = await getPageOrRedirect(brand, slug);
   if (!page) notFound();
   const { moto, group } = page;
 
@@ -362,7 +343,9 @@ export default async function ProductPage({ params, searchParams }: Props) {
               brand: moto.brand,
               model: moto.model,
               year: moto.year,
-              slug,
+              // El slug de la moto (con año), no el de la URL: el package lo manda como
+              // `motorcycle_slug` a la analítica y así no cambia con la URL del modelo.
+              slug: moto.slug,
               name: `${moto.brand} ${moto.model} ${moto.year}`.trim(),
               finvaMotorcycleId: moto.finvaMotorcycleId ?? null,
             }}

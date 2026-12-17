@@ -87,3 +87,51 @@ export function toApplyCreditMoto(m: Motorcycle): ApplyCreditMoto {
     imageUrl: m.imageUrl ?? null,
   };
 }
+
+function safeDecode(s: string): string {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return s;
+  }
+}
+
+type ModelUrlMoto = Pick<Motorcycle, 'id' | 'brand' | 'slug' | 'year'>;
+
+/**
+ * Lógica pura de /motos/[marca]/[slug] (ver `resolveModelPage` en lib/catalog.ts).
+ * Vive aquí, sin Supabase ni React, para que `proxy.ts` decida la redirección 308
+ * con la misma regla que la página.
+ */
+export function resolveModelUrl<M extends ModelUrlMoto>(
+  list: M[],
+  urlBrand: string,
+  slug: string
+): { page?: { moto: M; group: M[] }; redirectTo?: string } {
+  const brand = safeDecode(urlBrand).toLowerCase();
+  const wanted = safeDecode(slug).toLowerCase();
+  const sameBrand = list.filter((m) => brandPath(m.brand) === brand);
+  const groupOf = (base: string) =>
+    sameBrand
+      .filter((m) => slugWithoutYear(m.slug) === base)
+      .sort((a, b) => b.year - a.year);
+
+  const exact = sameBrand.find((m) => m.slug === wanted);
+  if (exact) {
+    const base = slugWithoutYear(exact.slug);
+    const group = groupOf(base);
+    if (base === exact.slug) return { page: { moto: exact, group } };
+    if (group[0]?.id === exact.id) return { redirectTo: modelPath(exact) };
+    return { page: { moto: exact, group } };
+  }
+
+  const group = groupOf(wanted);
+  if (group.length > 0) return { page: { moto: group[0], group } };
+
+  const base = slugWithoutYear(wanted);
+  if (base !== wanted) {
+    const current = groupOf(base)[0];
+    if (current) return { redirectTo: modelPath(current) };
+  }
+  return {};
+}

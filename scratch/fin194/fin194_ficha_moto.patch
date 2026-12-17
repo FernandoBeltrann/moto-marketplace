@@ -1,0 +1,294 @@
+diff --git a/app/globals.css b/app/globals.css
+index d149755..8d1dbd9 100644
+--- a/app/globals.css
++++ b/app/globals.css
+@@ -558,6 +558,29 @@ p { color: var(--muted); line-height: 1.6; }
+   font-variant-numeric: tabular-nums;
+ }
+ 
++/* FIN-194: ficha plegable. Los datos de más están en el HTML (Google los lee) y
++   solo se ocultan con CSS hasta que se abre «Ver ficha completa». */
++.spec-fold[data-open="false"] .spec-row--extra { display: none; }
++.spec-fold__toggle {
++  display: inline-flex;
++  align-items: center;
++  margin-top: 12px;
++  padding: 10px 2px;
++  border: 0;
++  background: none;
++  color: var(--green-dark);
++  font: inherit;
++  font-size: 14px;
++  font-weight: 700;
++  cursor: pointer;
++}
++.spec-fold__toggle:hover { text-decoration: underline; }
++.spec-fold__toggle:focus-visible {
++  outline: 2px solid var(--green-dark);
++  outline-offset: 3px;
++  border-radius: 6px;
++}
++
+ .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 18px 0; }
+ .stat { border: 1px solid var(--line); border-radius: 18px; padding: 14px; background: white; }
+ .stat strong { display: block; font-size: 20px; letter-spacing: -.02em; }
+@@ -1528,7 +1551,25 @@ body .finva-modal-iframe-wrapper {
+      (en móvil un sticky de columna llena roba toda la pantalla). */
+   .product-grid { grid-template-columns: 1fr; gap: 32px; }
+   .sticky-box { position: static; }
+-  .product-buy { order: -1; }
++
++  /* FIN-194: en celular la foto va antes del precio y la calculadora. Las dos
++     columnas se aplanan (display: contents) y cada bloque toma su lugar con
++     `order`, sin duplicar la galería en el HTML:
++     nombre → galería → precio → calculadora → ¿Para quién? → ficha. */
++  .product-grid { gap: 0; }
++  .product-media-col,
++  .product-buy { display: contents; }
++  .product-head { order: 1; }
++  .product-gallery { order: 2; margin-bottom: 18px; }
++  .product-gallery .bike-visual { margin-top: 0 !important; }
++  .product-buy > .first-answer,
++  .product-buy > .price-block,
++  .product-buy > .quick-price,
++  .product-buy > .product-cta { order: 3; }
++  .product-buy > .finva-checkout { order: 4; }
++  .product-buy > .trust-row { order: 5; }
++  .product-section--para-quien { order: 6; }
++  .product-section--ficha { order: 7; }
+   .product-section { margin-top: 32px; }
+   .price-block { padding: 18px; }
+ 
+diff --git a/app/motos/[brand]/[slug]/page.tsx b/app/motos/[brand]/[slug]/page.tsx
+index d36df10..ed61203 100644
+--- a/app/motos/[brand]/[slug]/page.tsx
++++ b/app/motos/[brand]/[slug]/page.tsx
+@@ -8,6 +8,7 @@ import { MotorcycleReviews } from "@/components/MotorcycleReviews";
+ import { MotorcycleGallery } from "@/components/MotorcycleGallery";
+ import { CalculaMensualidadLink } from "@/components/CalculaMensualidadLink";
+ import { ProductStickyBar } from "@/components/ProductStickyBar";
++import { SpecList } from "@/components/SpecList";
+ import {
+   brandPath,
+   cashPrice,
+@@ -19,6 +20,7 @@ import {
+ import { getMotorcycleReviews } from "@/lib/motorcycle-reviews";
+ import { buildProductJsonLd, absoluteAssetUrl } from "@/lib/product-jsonld";
+ import { site } from "@/lib/site";
++import { orderSpecs, splitSpecs } from "@/lib/spec-order";
+ 
+ export const revalidate = 120;
+ 
+@@ -109,7 +111,10 @@ export default async function ProductPage({ params }: Props) {
+     .map((u) => (u ?? "").trim())
+     .filter((u, i, arr) => u !== "" && arr.indexOf(u) === i);
+ 
+-  const specs = Object.entries(moto.specs);
++  // FIN-194: la ficha en orden fijo (jsonb no respeta el orden) y plegable.
++  const { featured: specsFeatured, extra: specsExtra } = splitSpecs(
++    orderSpecs(moto.specs),
++  );
+ 
+   return (
+     <main className="product-hero">
+@@ -141,12 +146,17 @@ export default async function ProductPage({ params }: Props) {
+ 
+       <div className="container product-grid">
+         <div className="product-media-col">
+-          <MotorcycleGallery
+-            images={galleryImages}
+-            alt={`${moto.brand} ${moto.model} ${moto.year}`}
+-          />
++          <div className="product-gallery">
++            <MotorcycleGallery
++              images={galleryImages}
++              alt={`${moto.brand} ${moto.model} ${moto.year}`}
++            />
++          </div>
+ 
+-          <section className="product-section" aria-labelledby="para-quien">
++          <section
++            className="product-section product-section--para-quien"
++            aria-labelledby="para-quien"
++          >
+             <h2 id="para-quien" className="product-section__title">
+               ¿Para quién es buena?
+             </h2>
+@@ -160,18 +170,14 @@ export default async function ProductPage({ params }: Props) {
+             </ul>
+           </section>
+ 
+-          <section className="product-section" aria-labelledby="ficha">
++          <section
++            className="product-section product-section--ficha"
++            aria-labelledby="ficha"
++          >
+             <h2 id="ficha" className="product-section__title">
+               Ficha rápida
+             </h2>
+-            <dl className="spec-list">
+-              {specs.map(([k, v]) => (
+-                <div className="spec-row" key={k}>
+-                  <dt>{k}</dt>
+-                  <dd>{v}</dd>
+-                </div>
+-              ))}
+-            </dl>
++            <SpecList featured={specsFeatured} extra={specsExtra} />
+           </section>
+         </div>
+         <aside className="sticky-box product-buy">
+diff --git a/components/SpecList.tsx b/components/SpecList.tsx
+new file mode 100644
+index 0000000..9138943
+--- /dev/null
++++ b/components/SpecList.tsx
+@@ -0,0 +1,51 @@
++'use client';
++
++import { useId, useState } from 'react';
++import type { SpecEntry } from '@/lib/spec-order';
++
++type Props = {
++  /** Lo que se ve al cargar (FIN-194: 6 datos). */
++  featured: SpecEntry[];
++  /** El resto, en el mismo orden; va en el HTML desde el inicio para que Google lo lea. */
++  extra: SpecEntry[];
++};
++
++/**
++ * Ficha rápida plegable (FIN-194). Los datos de más están en el HTML y solo se
++ * ocultan con CSS; el botón va abajo y cambia a «Ver menos» cuando está abierta.
++ */
++export function SpecList({ featured, extra }: Props) {
++  const [open, setOpen] = useState(false);
++  const listId = useId();
++  const total = featured.length + extra.length;
++
++  return (
++    <div className="spec-fold" data-open={open ? 'true' : 'false'}>
++      <dl className="spec-list" id={listId}>
++        {featured.map(([k, v]) => (
++          <div className="spec-row" key={k}>
++            <dt>{k}</dt>
++            <dd>{v}</dd>
++          </div>
++        ))}
++        {extra.map(([k, v]) => (
++          <div className="spec-row spec-row--extra" key={k}>
++            <dt>{k}</dt>
++            <dd>{v}</dd>
++          </div>
++        ))}
++      </dl>
++      {extra.length > 0 ? (
++        <button
++          type="button"
++          className="spec-fold__toggle"
++          aria-expanded={open}
++          aria-controls={listId}
++          onClick={() => setOpen((v) => !v)}
++        >
++          {open ? 'Ver menos' : `Ver ficha completa (${total} datos)`}
++        </button>
++      ) : null}
++    </div>
++  );
++}
+diff --git a/lib/spec-order.ts b/lib/spec-order.ts
+new file mode 100644
+index 0000000..bd867de
+--- /dev/null
++++ b/lib/spec-order.ts
+@@ -0,0 +1,91 @@
++/**
++ * FIN-194: orden fijo de la «Ficha rápida».
++ *
++ * Postgres guarda `specs` como jsonb y reordena sus llaves (por largo y luego
++ * alfabético), así que el sitio las ordena con esta lista antes de mostrarlas.
++ * Las llaves que no están en la lista van al final, en orden alfabético, para
++ * que no se pierda ningún dato si alguien agrega una nueva en el CMS.
++ */
++
++export type SpecEntry = [label: string, value: string];
++
++/** Orden de la ficha. Cada lugar acepta sus sinónimos (Par/Torque, Llantas/Ruedas, Peso en vacío/Peso). */
++export const SPEC_ORDER: ReadonlyArray<ReadonlyArray<string>> = [
++  ["Motor"],
++  ["Potencia"],
++  ["Par", "Torque"],
++  ["Transmisión"],
++  ["Alimentación"],
++  ["Enfriamiento"],
++  ["Velocidad máxima"],
++  ["Rendimiento"],
++  ["Tanque"],
++  ["Frenos"],
++  ["Suspensión"],
++  ["Llantas", "Ruedas"],
++  ["Altura del asiento"],
++  ["Altura al piso"],
++  ["Peso en vacío", "Peso"],
++  ["Modos de manejo"],
++  ["Conectividad"],
++  ["Equipamiento"],
++  ["Colores"],
++  ["Uso"],
++  ["Enfoque"],
++];
++
++/** Lo que se ve al cargar la ficha (si falta alguno, se completa con los siguientes del orden). */
++export const FEATURED_SPECS: ReadonlyArray<string> = [
++  "Motor",
++  "Potencia",
++  "Transmisión",
++  "Frenos",
++  "Rendimiento",
++  "Altura del asiento",
++];
++
++export const FEATURED_COUNT = FEATURED_SPECS.length;
++
++const norm = (key: string) =>
++  key.normalize("NFD").replace(/[̀-ͯ]/g, "").trim().toLowerCase();
++
++const RANK = new Map<string, number>();
++SPEC_ORDER.forEach((names, i) => names.forEach((n) => RANK.set(norm(n), i)));
++
++/** Lugar de la llave en SPEC_ORDER; -1 si no está. Ignora mayúsculas y acentos. */
++export function specRank(key: string): number {
++  return RANK.get(norm(key)) ?? -1;
++}
++
++/** Entradas de la ficha en el orden fijo; las desconocidas al final, alfabéticas. */
++export function orderSpecs(specs: Record<string, string> | null | undefined): SpecEntry[] {
++  const entries = Object.entries(specs ?? {}).filter(
++    ([k, v]) => k.trim() !== "" && String(v ?? "").trim() !== "",
++  ) as SpecEntry[];
++  return entries.sort(([a], [b]) => {
++    const ra = specRank(a);
++    const rb = specRank(b);
++    if (ra !== -1 && rb !== -1) return ra - rb || a.localeCompare(b, "es");
++    if (ra !== -1) return -1;
++    if (rb !== -1) return 1;
++    return a.localeCompare(b, "es");
++  });
++}
++
++/**
++ * Parte la ficha ordenada en lo que se ve al cargar y lo que va en «Ver ficha completa».
++ * Con 6 datos o menos no hay parte oculta.
++ */
++export function splitSpecs(ordered: SpecEntry[]): { featured: SpecEntry[]; extra: SpecEntry[] } {
++  if (ordered.length <= FEATURED_COUNT) return { featured: ordered, extra: [] };
++  const wanted = new Set(FEATURED_SPECS.map((k) => specRank(k)));
++  const picked = new Set<number>();
++  ordered.forEach(([k], i) => {
++    if (picked.size < FEATURED_COUNT && wanted.has(specRank(k))) picked.add(i);
++  });
++  for (let i = 0; i < ordered.length && picked.size < FEATURED_COUNT; i++) picked.add(i);
++  return {
++    featured: ordered.filter((_, i) => picked.has(i)),
++    extra: ordered.filter((_, i) => !picked.has(i)),
++  };
++}

@@ -1,7 +1,7 @@
 import { cache } from 'react';
 import { motorcycleSeed } from '@/data/motorcycle-seed';
 import { createServiceSupabase } from '@/lib/supabase/server';
-import { brandPath, modelPath, slugWithoutYear } from '@/lib/catalog-format';
+import { brandPath, resolveModelUrl, slugWithoutYear } from '@/lib/catalog-format';
 import type { Motorcycle } from '@/types/motorcycle';
 
 export type { Motorcycle } from '@/types/motorcycle';
@@ -181,33 +181,7 @@ export async function resolveModelPage(
   urlBrand: string,
   slug: string
 ): Promise<{ page?: ModelPage; redirectTo?: string }> {
-  const list = await getMotorcycles();
-  const brand = safeDecode(urlBrand).toLowerCase();
-  const wanted = safeDecode(slug).toLowerCase();
-  const sameBrand = list.filter((m) => brandPath(m.brand) === brand);
-  const groupOf = (base: string) =>
-    sameBrand
-      .filter((m) => slugWithoutYear(m.slug) === base)
-      .sort((a, b) => b.year - a.year);
-
-  const exact = sameBrand.find((m) => m.slug === wanted);
-  if (exact) {
-    const base = slugWithoutYear(exact.slug);
-    const group = groupOf(base);
-    if (base === exact.slug) return { page: { moto: exact, group } };
-    if (group[0]?.id === exact.id) return { redirectTo: modelPath(exact) };
-    return { page: { moto: exact, group } };
-  }
-
-  const group = groupOf(wanted);
-  if (group.length > 0) return { page: { moto: group[0], group } };
-
-  const base = slugWithoutYear(wanted);
-  if (base !== wanted) {
-    const current = groupOf(base)[0];
-    if (current) return { redirectTo: modelPath(current) };
-  }
-  return {};
+  return resolveModelUrl(await getMotorcycles(), urlBrand, slug);
 }
 
 /**
