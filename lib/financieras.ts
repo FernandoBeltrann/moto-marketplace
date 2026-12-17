@@ -25,6 +25,8 @@ export type CatPublicado = {
   detalle: string;
   /** YYYY-MM-DD, inclusive. Después de este día ya no se muestra la cifra. */
   mostrarHasta: string;
+  /** La cifra con su fecha en pocas palabras, para la pregunta «¿Cuál es el CAT…?». */
+  resumen: string;
 };
 
 export type Financiera = {
@@ -53,6 +55,7 @@ export const FINANCIERAS: Financiera[] = [
       detalle:
         'Informativo. Fecha de cálculo: 30 de junio de 2026. Vigencia de la oferta: 31 de diciembre de 2026.',
       mostrarHasta: '2026-12-31',
+      resumen: '28.5% sin IVA (vigente al 31 de diciembre de 2026; solo motos de 250 cc o más)',
     },
     plazo: '12 a 48 meses',
     enganche: null,
@@ -68,6 +71,7 @@ export const FINANCIERAS: Financiera[] = [
       texto: 'CAT promedio 33.11%',
       detalle: 'Actualizado a abril de 2026, sujeto a cambios sin previo aviso.',
       mostrarHasta: '2027-01-31',
+      resumen: '33.11% (actualizado a abril de 2026)',
     },
     plazo: 'Hasta 48 meses',
     enganche: 'Desde 10%',
@@ -83,6 +87,7 @@ export const FINANCIERAS: Financiera[] = [
       detalle:
         'Calculado en mayo de 2026 con base en los créditos activos otorgados. Solo informativo.',
       mostrarHasta: '2027-01-31',
+      resumen: '100.69% sin IVA, estimado (calculado en mayo de 2026)',
     },
     plazo: 'Hasta 36 pagos mensuales',
     enganche: 'Desde 10%',
@@ -151,15 +156,20 @@ export function dominio(url: string): string {
 
 /**
  * Respuesta de «¿Cuál es el CAT de una moto a crédito?» con las cifras vigentes.
- * Texto plano: va igual en la página, en el FAQPage y en /llms.txt.
+ * Texto plano: va igual en la página, en el FAQPage y en /llms.txt. Primero dice
+ * qué es el CAT, porque mucha gente no lo sabe.
  */
 export function respuestaCat(now: Date): string {
-  const con = FINANCIERAS.map((f) => ({ f, cat: catVigente(f, now) })).filter((x) => x.cat);
+  const que =
+    'El CAT (Costo Anual Total) resume en un porcentaje anual el costo de un crédito: intereses, comisiones y seguros obligatorios. Sirve para comparar: entre más bajo, más barato.';
   const cierre =
-    'Tu CAT final depende de tu perfil, el plazo, el enganche y la financiera que te apruebe. Antes de firmar, pide el CAT de tu crédito y revísalo en tu contrato.';
-  if (con.length === 0) return `Depende de la financiera. ${cierre}`;
-  const partes = con.map(({ f, cat }) => `${f.nombre} (${f.producto}) publica «${cat!.texto}» (${cat!.detalle.replace(/\.$/, '')})`);
+    'Tu CAT depende de tu perfil, el plazo y el enganche. Antes de firmar, pídelo y revísalo en tu contrato.';
+  const con = FINANCIERAS.map((f) => ({ f, cat: catVigente(f, now) })).filter((x) => x.cat);
+  if (con.length === 0) return `${que} En moto, el CAT depende de la financiera. ${cierre}`;
+  const partes = con.map(({ f, cat }, i) =>
+    i === 0 ? `${f.nombre} publica un CAT promedio de ${cat!.resumen}` : `${f.nombre}, de ${cat!.resumen}`,
+  );
   const lista =
     partes.length === 1 ? partes[0] : `${partes.slice(0, -1).join('; ')}; y ${partes[partes.length - 1]}`;
-  return `Depende de la financiera. ${lista}. ${cierre}`;
+  return `${que} En moto depende de la financiera: ${lista}. ${cierre}`;
 }

@@ -160,9 +160,10 @@ export default async function MotosACreditoPage() {
               <span className="eyebrow">Financieras aliadas</span>
               <h2>CAT, plazo y enganche de cada financiera</h2>
               <p className="muted" style={{ maxWidth: 720 }}>
-                El costo de una moto a crédito cambia mucho de una financiera a otra. Las de CAT más
-                bajo suelen pedir más requisitos; por eso Finva revisa tu perfil y te asigna la que
-                tiene más probabilidad de aprobarte.
+                El CAT (Costo Anual Total) resume en un porcentaje anual el costo de un crédito:
+                intereses, comisiones y seguros obligatorios. Entre más bajo, más barato. Cambia mucho
+                de una financiera a otra, y las de CAT más bajo suelen pedir más requisitos; por eso
+                Finva revisa tu perfil y te asigna la que tiene más probabilidad de aprobarte.
               </p>
             </div>
           </div>

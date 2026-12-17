@@ -45,10 +45,10 @@ export function FinancierasCat({ now }: { now: Date }) {
                       <span className="muted">No lo publica en su sitio</span>
                     )}
                   </td>
-                  <td>{f.plazo ?? '—'}</td>
-                  <td>{f.enganche ?? '—'}</td>
+                  <td>{f.plazo ?? <span className="muted">No lo publica</span>}</td>
+                  <td>{f.enganche ?? <span className="muted">No lo publica</span>}</td>
                   <td>
-                    {f.requisitos ?? '—'}
+                    {f.requisitos ?? <span className="muted">No los publica</span>}
                     {f.nota ? <span className="lenders-table__sub">{f.nota}</span> : null}
                   </td>
                   <td className="lenders-table__source">{dominio(f.fuente)}</td>
